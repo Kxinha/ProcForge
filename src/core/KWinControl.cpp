@@ -5,6 +5,7 @@
 #include <QDBusReply>
 #include <QDateTime>
 #include <QDir>
+#include <QStringList>
 #include <QTemporaryFile>
 
 namespace {
@@ -26,11 +27,30 @@ namespace kwin {
 
 bool runAction(int pid, WinAction action, QString *err)
 {
+    return runActionForPids({pid}, action, err);
+}
+
+bool runActionForPids(const QList<int> &pids, WinAction action, QString *err)
+{
+    if (pids.isEmpty()) {
+        if (err) *err = QStringLiteral("nenhum PID informado");
+        return false;
+    }
+    QStringList numList;
+    numList.reserve(pids.size());
+    for (int p : pids)
+        if (p > 0) numList.append(QString::number(p));
+    if (numList.isEmpty()) {
+        if (err) *err = QStringLiteral("nenhum PID válido informado");
+        return false;
+    }
+
     const QString js = QStringLiteral(
-        "const pid=%1;\n"
+        "const pids=new Set([%1]);\n"
         "const wins=(typeof workspace.windowList==='function')"
         "?workspace.windowList():workspace.clientList();\n"
-        "for(const w of wins){ if(w.pid===pid){ %2 } }\n").arg(pid).arg(actionJs(action));
+        "for(const w of wins){ if(pids.has(w.pid)){ %2 } }\n")
+        .arg(numList.join(QLatin1Char(',')), actionJs(action));
 
     QTemporaryFile f(QDir::tempPath() + QStringLiteral("/procforge_kwin_XXXXXX.js"));
     if (!f.open()) { if (err) *err = QStringLiteral("não criei o arquivo temporário do script"); return false; }
@@ -38,7 +58,7 @@ bool runAction(int pid, WinAction action, QString *err)
     f.flush();
 
     const QString plugin =
-        QStringLiteral("procforge_%1_%2").arg(pid).arg(QDateTime::currentMSecsSinceEpoch());
+        QStringLiteral("procforge_%1_%2").arg(pids.first()).arg(QDateTime::currentMSecsSinceEpoch());
     auto bus = QDBusConnection::sessionBus();
 
     QDBusInterface scripting(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"),

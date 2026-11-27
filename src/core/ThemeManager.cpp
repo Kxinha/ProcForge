@@ -209,6 +209,12 @@ void apply(Theme t)
         if (QStyle *s = QStyleFactory::create(QStringLiteral("Breeze")))
             qApp->setStyle(s);
         qApp->setPalette(darkPalette());
+        // Garante contraste de MenuBar/ToolBar no tema Escuro mesmo quando o Plasma está em modo Claro.
+        qApp->setStyleSheet(QStringLiteral(
+            "QMenuBar { background: #2b2e32; color: #e6e6e6; }"
+            "QMenuBar::item:selected { background: #3b4048; }"
+            "QToolBar { background: #2b2e32; color: #e6e6e6; border-bottom: 1px solid #3c4047; }"
+            "QToolBar QToolButton { color: #e6e6e6; }"));
         break;
     case Classic:
         if (QStyle *s = QStyleFactory::create(QStringLiteral("Fusion")))

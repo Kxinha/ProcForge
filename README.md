@@ -52,8 +52,13 @@ No Windows, o Process Hacker precisa de um **driver em kernel mode** porque o SO
 
 ## Funcionalidades
 
+**Aba Aplicativos (interface humanizada)**
+- Agrupamento automático dos **aplicativos abertos** no Linux (usando `cgroups v2` do systemd, `.desktop` XDG/Flatpak/Snap, AppImages e Wine/Proton) com nome amigável, ícone real, uso somado de CPU/memória/disco e barras visuais discretas.
+- **Barra de controle direto** no rodapé: focar janela (Wayland/KWin multi-PID), pausar/retomar todo o aplicativo, cortar/restabelecer rede, limitar recursos, fechar, forçar encerramento e acesso rápido a propriedades/prioridade/scanner.
+- Expanda qualquer aplicativo para ver seus subprocessos com papéis legíveis (*Processo principal*, *Aba / Renderização*, *Processo gráfico (GPU)*, etc.) ou alterne entre **Aplicativos**, **Apps + Segundo plano** e **Todos**.
+
 **Lista de processos**
-- Árvore ao vivo com atualização **quase instantânea** via eventos `cn_proc` (fork/exec/exit em push, sem polling perceptível).
+- Alternância em um clique entre **Lista simples** (plana, ordenável globalmente por CPU/RAM) e **Árvore (PID)** ao vivo com atualização **quase instantânea** via eventos `cn_proc`, além de filtros rápidos (**Meus processos**, **Todos**, **Serviços**, **Sistema**, **Ocultar threads do kernel**) e painel inferior de detalhes recolhível.
 - Colunas do Process Hacker (Nome, PID, CPU, I/O total, Bytes privados, Usuário, Descrição), com **cores por categoria** (verde=serviço, rosa=root, ciano=seu, cinza=suspenso, amarelo=kernel, flash verde=novo) e **ícone por processo** (ícone real do app via `.desktop`, com fallback de sistema).
 - **Colunas opcionais** (PID pai, threads, estado, nice, memória virtual, tempo de CPU, iniciado em, leitura e escrita de disco): clique direito no cabeçalho para escolher; ordem e larguras ficam salvas. Processos que acabaram de sair ficam **em vermelho por 1,5 s**.
 - **Busca** por nome, linha de comando, usuário ou PID, com `user:nome` (só um usuário) e `pid:N` (um PID exato). **Salvar lista** (Ctrl+S) em TXT indentado ou CSV.

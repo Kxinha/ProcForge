@@ -1,6 +1,8 @@
-// Testes de unidade: versões do atualizador, /proc, modelo de processos e filtro.
+// Testes de unidade: versões do atualizador, /proc, modelo de processos, catálogo de apps e filtro.
+#include "core/AppCatalog.h"
 #include "core/Procfs.h"
 #include "core/UpdateChecker.h"
+#include "model/AppGroupModel.h"
 #include "model/ProcessFilterProxy.h"
 #include "model/ProcessModel.h"
 
@@ -262,6 +264,158 @@ private Q_SLOTS:
 
         px.setFilterText(QString());
         QVERIFY(visible(20) && visible(30) && visible(21));
+
+        // Filtro de kernel e modo plano.
+        ProcInfo kern = mk(2, 0, 1, QStringLiteral("kthreadd"), QStringLiteral("root"));
+        kern.kernel = true;
+        ProcInfo myProc = mk(40, 20, 40, QStringLiteral("myapp"), QStringLiteral("me"));
+        myProc.uid = static_cast<quint32>(::getuid());
+        m.applySnapshot({mk(1, 0, 10, QStringLiteral("systemd"), QStringLiteral("root")),
+                         kern,
+                         mk(20, 1, 20, QStringLiteral("firefox"), QStringLiteral("alice")),
+                         myProc});
+        px.setHideKernelThreads(true);
+        QVERIFY(!visible(2));
+        px.setHideKernelThreads(false);
+        QVERIFY(visible(2));
+
+        px.setScopeFilter(ProcessFilterProxy::MyProcesses);
+        QVERIFY(visible(40));
+        QVERIFY(!visible(30));
+        px.setScopeFilter(ProcessFilterProxy::AllProcesses);
+
+        m.setFlatMode(true);
+        QVERIFY(!m.indexForPid(40).parent().isValid());
+        m.setFlatMode(false);
+        QCOMPARE(m.pidForIndex(m.indexForPid(40).parent()), 20);
+    }
+
+    void appCatalogAndGroupModel()
+    {
+        // Parsing de cgroups v2 reais do systemd (KDE/GNOME/Flatpak/Snap/DBus).
+        QCOMPARE(app_catalog::unescapeSystemd(QStringLiteral("google\\x2dchrome")),
+                 QStringLiteral("google-chrome"));
+
+        bool inApp = false;
+        QCOMPARE(app_catalog::extractCgroupAppId(
+                     QStringLiteral("/user.slice/user-1000.slice/user@1000.service/app.slice/app-com.google.Chrome-1595.scope"),
+                     &inApp),
+                 QStringLiteral("com.google.Chrome"));
+        QVERIFY(inApp);
+
+        QCOMPARE(app_catalog::extractCgroupAppId(
+                     QStringLiteral("/user.slice/user-1000.slice/user@1000.service/app.slice/app-google\\x2dchrome@588b8469.service"),
+                     &inApp),
+                 QStringLiteral("google-chrome"));
+        QVERIFY(inApp);
+
+        QCOMPARE(app_catalog::extractCgroupAppId(
+                     QStringLiteral("/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-org.gimp.GIMP-42.scope"),
+                     &inApp),
+                 QStringLiteral("org.gimp.GIMP"));
+        QVERIFY(inApp);
+
+        QCOMPARE(app_catalog::extractCgroupAppId(
+                     QStringLiteral("/user.slice/user-1000.slice/user@1000.service/app.slice/app-dbus\\x2d:1.1\\x2dorg.telegram.desktop.slice/dbus-:1.1-org.telegram.desktop@0.service"),
+                     &inApp),
+                 QStringLiteral("org.telegram.desktop"));
+        QVERIFY(inApp);
+
+        QCOMPARE(app_catalog::extractCgroupAppId(
+                     QStringLiteral("/user.slice/user-1000.slice/user@1000.service/app.slice/snap.firefox.firefox-abc.scope"),
+                     &inApp),
+                 QStringLiteral("firefox"));
+
+        // Agrupamento inteligente de um snapshot sintético com app multiprocesso + kernel + root + Wine.
+        const quint32 me = static_cast<quint32>(::getuid());
+        ProcInfo sysd = mk(1, 0, 1, QStringLiteral("systemd"), QStringLiteral("root"));
+        sysd.uid = 0;
+
+        ProcInfo kthr = mk(2, 0, 2, QStringLiteral("kthreadd"), QStringLiteral("root"));
+        kthr.uid = 0;
+        kthr.kernel = true;
+
+        ProcInfo appMain = mk(100, 1, 100, QStringLiteral("mybrowser"), QStringLiteral("me"));
+        appMain.uid = me;
+        appMain.rssBytes = 200 * 1024 * 1024;
+        appMain.cpuPercent = 3.5;
+        appMain.cgroup = QStringLiteral("/user.slice/user-1000.slice/user@1000.service/app.slice/app-mybrowser-100.scope");
+
+        ProcInfo appGpu = mk(101, 100, 101, QStringLiteral("mybrowser"), QStringLiteral("me"));
+        appGpu.uid = me;
+        appGpu.rssBytes = 100 * 1024 * 1024;
+        appGpu.cpuPercent = 1.5;
+        appGpu.cmdline = QStringLiteral("/usr/bin/mybrowser --type=gpu-process");
+        appGpu.cgroup = appMain.cgroup;
+
+        ProcInfo appTab = mk(102, 100, 102, QStringLiteral("mybrowser"), QStringLiteral("me"));
+        appTab.uid = me;
+        appTab.rssBytes = 150 * 1024 * 1024;
+        appTab.cmdline = QStringLiteral("/usr/bin/mybrowser --type=renderer");
+
+        ProcInfo game = mk(200, 1, 200, QStringLiteral("CoolGame.exe"), QStringLiteral("me"));
+        game.uid = me;
+        game.cmdline = QStringLiteral("C:\\Games\\CoolGame.exe");
+        game.rssBytes = 500 * 1024 * 1024;
+
+        ProcInfo bg = mk(300, 1, 300, QStringLiteral("pipewire"), QStringLiteral("me"));
+        bg.uid = me;
+        bg.cgroup = QStringLiteral("/user.slice/user-1000.slice/user@1000.service/session.slice/pipewire.service");
+
+        const QList<ProcInfo> snap = {sysd, kthr, appMain, appGpu, appTab, game, bg};
+        const QList<app_catalog::AppGroup> groups = app_catalog::groupSnapshot(snap, me, {100}, {});
+
+        bool foundBrowser = false, foundGame = false, foundBg = false;
+        for (const auto &g : groups) {
+            if (g.key.contains(QLatin1String("mybrowser"))) {
+                foundBrowser = true;
+                QCOMPARE(g.category, app_catalog::Category::Application);
+                QCOMPARE(g.members.size(), 3);
+                QCOMPARE(g.primaryPid, 100);
+                QCOMPARE(g.rssBytes, quint64(450) * 1024 * 1024);
+                QVERIFY(qAbs(g.cpuPercent - 5.0) < 0.01);
+                QVERIFY(g.netBlocked);
+            } else if (g.key == QLatin1String("wine:coolgame")) {
+                foundGame = true;
+                QCOMPARE(g.category, app_catalog::Category::Application);
+                QCOMPARE(g.displayName, QStringLiteral("CoolGame"));
+            } else if (g.key == QLatin1String("bg:pipewire")) {
+                foundBg = true;
+                QCOMPARE(g.category, app_catalog::Category::Background);
+            }
+        }
+        QVERIFY(foundBrowser);
+        QVERIFY(foundGame);
+        QVERIFY(foundBg);
+
+        QCOMPARE(app_catalog::subProcessRole(appMain, true), QStringLiteral("Processo principal"));
+        QCOMPARE(app_catalog::subProcessRole(appGpu, false), QStringLiteral("Processo gráfico (GPU)"));
+        QCOMPARE(app_catalog::subProcessRole(appTab, false), QStringLiteral("Aba / Renderização"));
+
+        // AppGroupModel + AppGroupProxy: diff estável e filtro por categoria.
+        AppGroupModel gm;
+        AppGroupProxy gp;
+        gp.setSourceModel(&gm);
+        gm.applySnapshot(snap);
+        QCOMPARE(gm.appCount(), 2);
+        QCOMPARE(gp.rowCount(), 2); // AppsOnly por padrão
+
+        const QPersistentModelIndex keepBrowser(gm.indexForKey(QStringLiteral("app:mybrowser")));
+        QVERIFY(keepBrowser.isValid());
+        QCOMPARE(gm.rowCount(keepBrowser), 3);
+
+        // Atualiza snapshot removendo uma aba: grupo sobrevive com índice persistente válido.
+        gm.applySnapshot({sysd, kthr, appMain, appGpu, game, bg});
+        QVERIFY(keepBrowser.isValid());
+        QCOMPARE(gm.rowCount(keepBrowser), 2);
+
+        gp.setCategoryFilter(AppGroupProxy::AppsAndBackground);
+        QCOMPARE(gp.rowCount(), 3);
+        gp.setCategoryFilter(AppGroupProxy::AllCategories);
+        QVERIFY(gp.rowCount() >= 4);
+
+        gp.setFilterText(QStringLiteral("CoolGame"));
+        QCOMPARE(gp.rowCount(), 1);
     }
 };
 

@@ -291,6 +291,21 @@ QString cmdlineOf(int pid)
     return QString::fromUtf8(buf, static_cast<int>(n));
 }
 
+QString exeOf(int pid)
+{
+    char path[64];
+    std::snprintf(path, sizeof path, "/proc/%d/exe", pid);
+    char buf[4096];
+    const ssize_t n = ::readlink(path, buf, sizeof buf - 1);
+    if (n <= 0)
+        return QString();
+    buf[n] = '\0';
+    QString s = QString::fromUtf8(buf, static_cast<int>(n));
+    if (s.endsWith(QLatin1String(" (deleted)")))
+        s.chop(10);
+    return s;
+}
+
 QString cgroupOf(int pid)
 {
     char path[64];

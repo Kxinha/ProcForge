@@ -37,6 +37,8 @@ private:
         quint32 uid = 0;
         QString user;
         QString cmdline;
+        QString exePath;
+        QString cgroup;
         bool    service = false;
         bool    kernel  = false;
     };

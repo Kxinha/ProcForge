@@ -1,6 +1,7 @@
 #include "ProcessModel.h"
 #include "core/ProcessIcons.h"
 #include "core/Procfs.h"
+#include "core/ThemeManager.h"
 
 #include <KFormat>
 #include <KLocalizedString>
@@ -15,20 +16,28 @@
 #include <unistd.h>
 
 namespace {
-// Cores de fundo por categoria, no espírito do Process Hacker (claro/escuro).
+// Cores de fundo por categoria. No tema Clássico mantém as cores vivas do Process
+// Hacker; nos temas modernos usa tons mais suaves para leitura confortável.
 QColor categoryColor(const ProcInfo &p, bool dark)
 {
     static const quint32 myUid = static_cast<quint32>(::getuid());
+    const bool classic = (theme::current() == theme::Classic);
+
     if (p.state == 'T' || p.state == 't')                 // suspenso
-        return dark ? QColor(0x4a, 0x4a, 0x4a) : QColor(0xd9, 0xd9, 0xd9);
+        return dark ? QColor(0x4a, 0x4a, 0x4a, 140)
+                    : (classic ? QColor(0xd9, 0xd9, 0xd9) : QColor(0xd8, 0xd8, 0xd8, 120));
     if (p.kernel)                                         // kernel thread
-        return dark ? QColor(0x3a, 0x3a, 0x2a) : QColor(0xf0, 0xf0, 0xd6);
+        return dark ? QColor(0x6e, 0x6a, 0x30, 42)
+                    : (classic ? QColor(0xf0, 0xf0, 0xd6) : QColor(0xee, 0xeb, 0xc2, 70));
     if (p.service)                                        // processo de serviço
-        return dark ? QColor(0x22, 0x3a, 0x22) : QColor(0xd6, 0xf2, 0xd6);
+        return dark ? QColor(0x2e, 0x70, 0x3b, 42)
+                    : (classic ? QColor(0xd6, 0xf2, 0xd6) : QColor(0xc8, 0xeb, 0xc8, 65));
     if (p.uid == 0)                                       // root
-        return dark ? QColor(0x46, 0x2c, 0x2c) : QColor(0xfb, 0xdc, 0xdc);
+        return dark ? QColor(0x88, 0x3c, 0x3c, 38)
+                    : (classic ? QColor(0xfb, 0xdc, 0xdc) : QColor(0xf5, 0xd0, 0xd0, 55));
     if (p.uid == myUid)                                   // seus processos
-        return dark ? QColor(0x20, 0x33, 0x42) : QColor(0xd8, 0xec, 0xf8);
+        return dark ? QColor(0x2d, 0x62, 0x8a, 42)
+                    : (classic ? QColor(0xd8, 0xec, 0xf8) : QColor(0xc8, 0xe4, 0xf7, 55));
     return {};                                            // outros usuários: padrão
 }
 
@@ -164,8 +173,14 @@ QVariant ProcessModel::data(const QModelIndex &index, int role) const
     case CpuRole:        return p.cpuPercent;
     case UserRole:       return p.user;
     case DyingRole:      return n->diedMs != 0;
+    case KernelRole:     return p.kernel;
+    case ServiceRole:    return p.service;
+    case UidRole:        return p.uid;
     default: break;
     }
+
+    if (role == Qt::SizeHintRole && theme::current() != theme::Classic)
+        return QSize(-1, 26);
 
     if (role == Qt::DecorationRole && index.column() == ColName)
         return proc_icons::iconFor(p);
@@ -349,6 +364,33 @@ void ProcessModel::purgeDying()
         m_purgeTimer->start(int(qMax<qint64>(50, nextDue - now)));
 }
 
+void ProcessModel::setFlatMode(bool flat)
+{
+    if (m_flatMode == flat)
+        return;
+    m_flatMode = flat;
+    const QList<ProcNode *> nodes = m_byPid.values();
+    if (m_flatMode) {
+        // Move todos para a raiz (preserva nós e índices na medida do possível).
+        for (ProcNode *n : nodes) {
+            if (n->parent != m_root)
+                reparent(n, m_root);
+        }
+    } else {
+        // Reconstroi hierarquia por PPID.
+        for (ProcNode *n : nodes) {
+            ProcNode *dp = m_root;
+            if (n->info.ppid != 0 && n->info.ppid != n->info.pid) {
+                ProcNode *cand = m_byPid.value(n->info.ppid, nullptr);
+                if (cand && !cand->diedMs)
+                    dp = cand;
+            }
+            if (n->parent != dp && !isAncestorOrSelf(n, dp))
+                reparent(n, dp);
+        }
+    }
+}
+
 // ---- reconciliação por diff ----
 
 void ProcessModel::applySnapshot(const QList<ProcInfo> &procs)
@@ -392,8 +434,10 @@ void ProcessModel::applySnapshot(const QList<ProcInfo> &procs)
     if (newlyDead && !m_purgeTimer->isActive())
         m_purgeTimer->start(kFlashMs);
 
-    // Pai desejado de um pid: seu ppid se existir vivo no snapshot; senão a raiz.
+    // Pai desejado de um pid: raiz no modo plano; senão seu ppid vivo no snapshot.
     auto desiredParent = [&](const ProcInfo &pi) -> ProcNode* {
+        if (m_flatMode)
+            return m_root;
         if (pi.ppid != 0 && pi.ppid != pi.pid && incoming.contains(pi.ppid))
             return m_byPid.value(pi.ppid, m_root);
         return m_root;

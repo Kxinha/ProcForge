@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(procforge VERSION 0.5.0 LANGUAGES CXX)
+project(procforge VERSION 0.6.0 LANGUAGES CXX)
 
 option(PROCFORGE_BUILD_TESTS "Compila testes e apps falsos (ctest)" ON)
 
@@ -41,14 +41,17 @@ add_library(procforge_gui STATIC
     src/core/TrayIcon.cpp
     src/core/UpdateChecker.cpp
     src/core/Autostart.cpp
+    src/core/AppCatalog.cpp
     src/model/ProcessCollector.cpp
     src/model/ProcessModel.cpp
     src/model/ProcessFilterProxy.cpp
+    src/model/AppGroupModel.cpp
     src/actions/ProcessActions.cpp
     src/inject/FdInjector.cpp
     src/inject/LibraryInjector.cpp
     src/inject/RemoteMem.cpp
     src/core/ProcessIcons.cpp
+    src/panels/AppsPanel.cpp
     src/panels/DetailPanel.cpp
     src/panels/ScannerWindow.cpp
     src/panels/SystemTabs.cpp
