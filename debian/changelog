@@ -1,3 +1,19 @@
+procforge (0.6.0-1) unstable; urgency=medium
+
+  * Interface humanizada com nova aba principal Aplicativos: agrupa programas
+    abertos no Linux (systemd cgroups v2, .desktop, Flatpak, Snap, AppImage e
+    Wine/Proton) com nome amigavel, icone, metricas somadas e barra de controle
+    direto (Focar janela, Pausar/Retomar, Cortar rede, Limitar, Fechar, Forcar).
+  * Subprocessos expandiveis com papeis legiveis (Processo principal, Aba /
+    Renderizacao, GPU, Rede, Audio, etc.).
+  * Aba Processos aprimorada com alternancia Lista simples / Arvore (PID),
+    filtros rapidos (Meus processos, Todos, Servicos, Sistema), ocultar threads
+    do kernel e painel de detalhes recolhivel.
+  * Menu de contexto reorganizado, controle de janelas KWin multi-PID e
+    melhorias de contraste no tema Escuro.
+
+ -- Gabriel (kxinha) <gabriel17166@gmail.com>  Fri, 27 Nov 2026 14:45:00 -0300
+
 procforge (0.5.0-1) unstable; urgency=medium
 
   * Atualizacao dentro do app (Ajuda > Verificar atualizacoes) com notas da

@@ -9,9 +9,12 @@ class QLineEdit;
 class QLabel;
 class QThread;
 class QCloseEvent;
+class QPushButton;
+class QCheckBox;
 class ProcessModel;
 class ProcessFilterProxy;
 class ProcessCollector;
+class AppsPanel;
 class DetailPanel;
 class TrayIcon;
 class UpdateManager;
@@ -59,7 +62,18 @@ private:
     void     saveProcessList();
     void     showHeaderMenu(const QPoint &pos);
     void     resubscribeSoon();
-    // barra de ferramentas / menus estilo Process Hacker
+    void     expandTreeSmart();
+    // ações compartilhadas com a aba humanizada "Aplicativos"
+    void     closeTargets(const QString &label, const QList<ProcInfo> &targets, bool forceKill);
+    void     pauseToggleTargets(const QString &label, const QList<ProcInfo> &targets, bool pause);
+    void     setPriorityTargets(const QString &label, const QList<ProcInfo> &targets, int nice);
+    void     netBlockProc(const QString &label, const ProcInfo &pi, bool block);
+    void     cgroupLimitProc(const ProcInfo &pi);
+    void     cgroupReleaseProc(const ProcInfo &pi);
+    void     openLocationProc(const ProcInfo &pi);
+    void     propertiesProc(const ProcInfo &pi);
+    void     scannerProc(const ProcInfo &pi);
+    // barra de ferramentas / menus
     void     runCommand();
     void     runAsDialog();   // "Executar como…" (novo processo via helper)
     void     findHandlesOrDlls();
@@ -70,8 +84,10 @@ private:
     void     openOptions();
 
 private:
+    QWidget *buildProcessTab();
     void     buildMenusAndToolbar();
 
+    AppsPanel           *m_appsPanel = nullptr;
     ProcessModel        *m_model = nullptr;
     ProcessFilterProxy  *m_proxy = nullptr;
     QTreeView           *m_tree = nullptr;
@@ -82,8 +98,17 @@ private:
     QLabel              *m_cpuLabel = nullptr;
     QLabel              *m_memLabel = nullptr;
     class QMenu         *m_usersMenu = nullptr;
+    QPushButton         *m_btnFlat = nullptr;
+    QPushButton         *m_btnTree = nullptr;
+    QPushButton         *m_btnScopeAll = nullptr;
+    QPushButton         *m_btnScopeMine = nullptr;
+    QPushButton         *m_btnScopeSvc = nullptr;
+    QPushButton         *m_btnScopeSys = nullptr;
+    QCheckBox           *m_chkHideKernel = nullptr;
+    QPushButton         *m_btnToggleDetails = nullptr;
     QMap<QString, int>   m_userCounts;
     bool                 m_didInitialExpand = false;
+    int                  m_procsTabIndex = 1;
 
     ProcessCollector    *m_collector = nullptr;
     QThread             *m_collectorThread = nullptr;

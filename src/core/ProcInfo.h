@@ -26,6 +26,8 @@ struct ProcInfo {
     bool     service    = false;   // processo de um .service do systemd (cor verde)
     bool     kernel     = false;   // kernel thread (sem cmdline)
     QString  cmdline;              // linha de comando completa (args separados por espaço)
+    QString  exePath;              // caminho resolvido de /proc/<pid>/exe (quando legível)
+    QString  cgroup;               // caminho cgroup v2 (/user.slice/.../app-xxx.scope)
 
     // Descrição legível do estado do processo.
     static QString stateText(char s);

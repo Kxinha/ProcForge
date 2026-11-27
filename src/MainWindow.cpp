@@ -9,6 +9,7 @@
 #include "core/ThemeManager.h"
 #include "core/Procfs.h"
 #include "core/TrayIcon.h"
+#include "panels/AppsPanel.h"
 #include "panels/DetailPanel.h"
 #include "panels/ScannerWindow.h"
 #include "panels/SystemTabs.h"
@@ -66,6 +67,9 @@
 #include <QDateTime>
 #include <functional>
 #include <QCheckBox>
+#include <QButtonGroup>
+#include <QFrame>
+#include <QSet>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QGridLayout>
@@ -91,63 +95,41 @@ MainWindow::MainWindow(QWidget *parent)
     const QString user = QString::fromLocal8Bit(qgetenv("USER"));
     setWindowTitle(QStringLiteral("ProcForge  [%1@%2]").arg(user, host));
     setWindowIcon(QIcon(QStringLiteral(":/procforge.png")));
-    resize(1180, 780);
+    resize(1200, 790);
     restoreGeometry(QSettings().value(QStringLiteral("ui/geometry")).toByteArray());
 
-    // ---- modelo + proxy + árvore ----
-    m_model = new ProcessModel(this);
-    m_proxy = new ProcessFilterProxy(this);
-    m_proxy->setSourceModel(m_model);
+    // ---- aba 0: Aplicativos (visão humanizada e agrupada) ----
+    m_appsPanel = new AppsPanel(this);
+    auto runWinForPids = [this](const QList<int> &pids, kwin::WinAction a) {
+        QString err;
+        if (!kwin::runActionForPids(pids, a, &err))
+            KMessageBox::error(this, err);
+    };
+    connect(m_appsPanel, &AppsPanel::focusWindowRequested, this,
+            [runWinForPids](const QList<int> &pids) { runWinForPids(pids, kwin::WinAction::Activate); });
+    connect(m_appsPanel, &AppsPanel::minimizeWindowRequested, this,
+            [runWinForPids](const QList<int> &pids) { runWinForPids(pids, kwin::WinAction::Minimize); });
+    connect(m_appsPanel, &AppsPanel::closeWindowRequested, this,
+            [runWinForPids](const QList<int> &pids) { runWinForPids(pids, kwin::WinAction::Close); });
+    connect(m_appsPanel, &AppsPanel::closeTargetsRequested, this, &MainWindow::closeTargets);
+    connect(m_appsPanel, &AppsPanel::pauseToggleRequested, this, &MainWindow::pauseToggleTargets);
+    connect(m_appsPanel, &AppsPanel::netBlockRequested, this, &MainWindow::netBlockProc);
+    connect(m_appsPanel, &AppsPanel::limitResourcesRequested, this, &MainWindow::cgroupLimitProc);
+    connect(m_appsPanel, &AppsPanel::releaseLimitsRequested, this, &MainWindow::cgroupReleaseProc);
+    connect(m_appsPanel, &AppsPanel::setPriorityRequested, this, &MainWindow::setPriorityTargets);
+    connect(m_appsPanel, &AppsPanel::propertiesRequested, this, &MainWindow::propertiesProc);
+    connect(m_appsPanel, &AppsPanel::scannerRequested, this, &MainWindow::scannerProc);
+    connect(m_appsPanel, &AppsPanel::openLocationRequested, this, &MainWindow::openLocationProc);
+    connect(m_appsPanel, &AppsPanel::goToProcessRequested, this, &MainWindow::goToProcess);
 
-    m_tree = new QTreeView(this);
-    m_tree->setModel(m_proxy);
-    m_tree->setSortingEnabled(true);
-    m_tree->sortByColumn(ProcessModel::ColCpu, Qt::DescendingOrder);
-    m_tree->setUniformRowHeights(true);
-    m_tree->setAllColumnsShowFocus(true);
-    m_tree->setExpandsOnDoubleClick(false);  // duplo-clique abre Propriedades (estilo PH)
-    m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_tree->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_tree->setRootIsDecorated(true);
-    m_tree->header()->setStretchLastSection(true);
-    m_tree->setColumnWidth(ProcessModel::ColName, 320);
-    m_tree->setColumnWidth(ProcessModel::ColPid, 58);
-    m_tree->setColumnWidth(ProcessModel::ColCpu, 54);
-    m_tree->setColumnWidth(ProcessModel::ColIo, 92);
-    m_tree->setColumnWidth(ProcessModel::ColMem, 92);
-    m_tree->setColumnWidth(ProcessModel::ColUser, 120);
-    for (int c = ProcessModel::kDefaultColumns; c < ProcessModel::ColumnCount; ++c)
-        m_tree->header()->setSectionHidden(c, true);   // opcionais começam escondidas
-    m_tree->header()->setSectionsMovable(true);
-    m_tree->header()->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_tree->header(), &QWidget::customContextMenuRequested,
-            this, &MainWindow::showHeaderMenu);
-    {
-        // Colunas visíveis, larguras, ordem e ordenação ficam salvas.
-        const QByteArray st = QSettings().value(QStringLiteral("ui/processHeader")).toByteArray();
-        if (!st.isEmpty() && QSettings().value(QStringLiteral("ui/processHeaderColumns")).toInt() == ProcessModel::ColumnCount)
-            m_tree->header()->restoreState(st);
-    }
-    connect(m_tree, &QWidget::customContextMenuRequested,
-            this, &MainWindow::showContextMenu);
-    connect(m_tree->selectionModel(), &QItemSelectionModel::currentChanged,
-            this, &MainWindow::onCurrentChanged);
-    connect(m_tree, &QAbstractItemView::doubleClicked, this,
-            [this](const QModelIndex &) { propertiesCurrent(); });
+    // ---- aba 1: Processos (lista simples / árvore PID + filtros rápidos + detalhes recolhíveis) ----
+    QWidget *procsPage = buildProcessTab();
 
-    // ---- painel de detalhes sob a árvore (aba Processos) ----
-    m_detail = new DetailPanel(this);
-    auto *splitter = new QSplitter(Qt::Vertical, this);
-    m_splitter = splitter;
-    splitter->addWidget(m_tree);
-    splitter->addWidget(m_detail);
-    splitter->setStretchFactor(0, 3);
-    splitter->setStretchFactor(1, 2);
-    splitter->restoreState(QSettings().value(QStringLiteral("ui/splitter")).toByteArray());
-
-    // ---- abas: Processos | Serviços | Rede | Disco ----
+    // ---- abas: Aplicativos | Processos | Serviços | Rede | Disco ----
     m_tabs = new QTabWidget(this);
-    m_tabs->addTab(splitter, i18n("Processos"));
+    m_tabs->setDocumentMode(true);
+    m_tabs->addTab(m_appsPanel, i18n("Aplicativos"));
+    m_procsTabIndex = m_tabs->addTab(procsPage, i18n("Processos"));
     auto *services = new ServicesPanel(this);
     auto *network = new NetworkPanel(this);
     m_tabs->addTab(services, i18n("Serviços"));
@@ -155,14 +137,17 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->addTab(new DiskPanel(this), i18n("Disco"));
     connect(services, &ServicesPanel::goToProcess, this, &MainWindow::goToProcess);
     connect(network, &NetworkPanel::goToProcess, this, &MainWindow::goToProcess);
-    m_tabs->setCurrentIndex(QSettings().value(QStringLiteral("lastTab"), 0).toInt());
+    {
+        const int savedTab = QSettings().value(QStringLiteral("ui/lastTabV2"), 0).toInt();
+        m_tabs->setCurrentIndex(qBound(0, savedTab, m_tabs->count() - 1));
+    }
     connect(m_tabs, &QTabWidget::currentChanged, this,
-            [](int i) { QSettings().setValue(QStringLiteral("lastTab"), i); });
+            [](int i) { QSettings().setValue(QStringLiteral("ui/lastTabV2"), i); });
     setCentralWidget(m_tabs);
 
     buildMenusAndToolbar();
 
-    // ---- barra de status estilo Process Hacker ----
+    // ---- barra de status ----
     m_cpuLabel   = new QLabel(this);
     m_memLabel   = new QLabel(this);
     m_countLabel = new QLabel(this);
@@ -178,6 +163,8 @@ MainWindow::MainWindow(QWidget *parent)
     m_collector->moveToThread(m_collectorThread);
     connect(m_collectorThread, &QThread::finished,
             m_collector, &QObject::deleteLater);
+    connect(m_collector, &ProcessCollector::snapshotReady,
+            m_appsPanel, &AppsPanel::applySnapshot);
     connect(m_collector, &ProcessCollector::snapshotReady,
             m_model, &ProcessModel::applySnapshot);
     connect(m_collector, &ProcessCollector::snapshotReady,
@@ -246,30 +233,212 @@ void MainWindow::closeEvent(QCloseEvent *event)
 // Ícone de tema com fallback, para a toolbar/menus.
 static QIcon ic(const char *name) { return QIcon::fromTheme(QString::fromLatin1(name)); }
 
+QWidget *MainWindow::buildProcessTab()
+{
+    auto *page = new QWidget(this);
+    auto *lay = new QVBoxLayout(page);
+    lay->setContentsMargins(8, 8, 8, 8);
+    lay->setSpacing(6);
+
+    // ---- modelo + proxy + visão ----
+    m_model = new ProcessModel(this);
+    m_proxy = new ProcessFilterProxy(this);
+    m_proxy->setSourceModel(m_model);
+
+    QSettings st;
+    const bool savedFlat = st.value(QStringLiteral("ui/processFlatMode"), true).toBool();
+    const int savedScope = st.value(QStringLiteral("ui/processScope"), int(ProcessFilterProxy::MyProcesses)).toInt();
+    const bool savedHideKernel = st.value(QStringLiteral("ui/hideKernelThreads"), true).toBool();
+    const bool savedDetails = st.value(QStringLiteral("ui/showDetails"), false).toBool();
+
+    m_model->setFlatMode(savedFlat);
+    m_proxy->setScopeFilter(static_cast<ProcessFilterProxy::ScopeFilter>(
+        qBound(0, savedScope, int(ProcessFilterProxy::SystemOnly))));
+    m_proxy->setHideKernelThreads(savedHideKernel);
+
+    // ---- barra de filtros rápidos e modo de visualização ----
+    auto *bar = new QHBoxLayout;
+    bar->setSpacing(6);
+
+    auto *modeGroup = new QButtonGroup(page);
+    modeGroup->setExclusive(true);
+    m_btnFlat = new QPushButton(ic("view-list-details"), i18n("Lista simples"), page);
+    m_btnFlat->setObjectName(QStringLiteral("btnModeFlat"));
+    m_btnFlat->setCheckable(true);
+    m_btnFlat->setCursor(Qt::PointingHandCursor);
+    m_btnFlat->setToolTip(i18n("Lista plana: ordenar por CPU ou Memória coloca os processos mais pesados direto no topo."));
+    m_btnTree = new QPushButton(ic("view-list-tree"), i18n("Árvore (PID)"), page);
+    m_btnTree->setObjectName(QStringLiteral("btnModeTree"));
+    m_btnTree->setCheckable(true);
+    m_btnTree->setCursor(Qt::PointingHandCursor);
+    m_btnTree->setToolTip(i18n("Árvore clássica de processos por processo pai (PPID)."));
+    modeGroup->addButton(m_btnFlat, 1);
+    modeGroup->addButton(m_btnTree, 0);
+    (savedFlat ? m_btnFlat : m_btnTree)->setChecked(true);
+    bar->addWidget(m_btnFlat);
+    bar->addWidget(m_btnTree);
+
+    auto *sep1 = new QFrame(page);
+    sep1->setFrameShape(QFrame::VLine);
+    sep1->setFrameShadow(QFrame::Sunken);
+    bar->addWidget(sep1);
+
+    auto *scopeGroup = new QButtonGroup(page);
+    scopeGroup->setExclusive(true);
+    auto mkScope = [page, scopeGroup](const QString &lbl, ProcessFilterProxy::ScopeFilter sf) {
+        auto *b = new QPushButton(lbl, page);
+        b->setCheckable(true);
+        b->setCursor(Qt::PointingHandCursor);
+        scopeGroup->addButton(b, int(sf));
+        return b;
+    };
+    m_btnScopeMine = mkScope(i18n("Meus processos"), ProcessFilterProxy::MyProcesses);
+    m_btnScopeAll  = mkScope(i18n("Todos"), ProcessFilterProxy::AllProcesses);
+    m_btnScopeSvc  = mkScope(i18n("Serviços"), ProcessFilterProxy::ServicesOnly);
+    m_btnScopeSys  = mkScope(i18n("Sistema"), ProcessFilterProxy::SystemOnly);
+    if (auto *b = scopeGroup->button(int(m_proxy->scopeFilter())))
+        b->setChecked(true);
+    bar->addWidget(m_btnScopeMine);
+    bar->addWidget(m_btnScopeAll);
+    bar->addWidget(m_btnScopeSvc);
+    bar->addWidget(m_btnScopeSys);
+
+    m_chkHideKernel = new QCheckBox(i18n("Ocultar threads do kernel"), page);
+    m_chkHideKernel->setChecked(savedHideKernel);
+    bar->addWidget(m_chkHideKernel);
+
+    bar->addStretch();
+
+    m_btnToggleDetails = new QPushButton(ic("view-preview"), i18n("Detalhes (FDs / Mapas)"), page);
+    m_btnToggleDetails->setCheckable(true);
+    m_btnToggleDetails->setChecked(savedDetails);
+    m_btnToggleDetails->setCursor(Qt::PointingHandCursor);
+    m_btnToggleDetails->setToolTip(i18n("Mostra ou oculta o painel inferior de descritores abertos e bibliotecas mapeadas."));
+    bar->addWidget(m_btnToggleDetails);
+    lay->addLayout(bar);
+
+    m_tree = new QTreeView(page);
+    m_tree->setObjectName(QStringLiteral("processTree"));
+    m_tree->setModel(m_proxy);
+    m_tree->setSortingEnabled(true);
+    m_tree->sortByColumn(ProcessModel::ColCpu, Qt::DescendingOrder);
+    m_tree->setUniformRowHeights(true);
+    m_tree->setAlternatingRowColors(true);
+    m_tree->setAllColumnsShowFocus(true);
+    m_tree->setExpandsOnDoubleClick(false);  // duplo-clique abre Propriedades
+    m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_tree->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_tree->setRootIsDecorated(!savedFlat);
+    m_tree->header()->setStretchLastSection(true);
+    m_tree->setColumnWidth(ProcessModel::ColName, 260);
+    m_tree->setColumnWidth(ProcessModel::ColPid, 64);
+    m_tree->setColumnWidth(ProcessModel::ColCpu, 64);
+    m_tree->setColumnWidth(ProcessModel::ColIo, 96);
+    m_tree->setColumnWidth(ProcessModel::ColMem, 104);
+    m_tree->setColumnWidth(ProcessModel::ColUser, 115);
+    for (int c = ProcessModel::kDefaultColumns; c < ProcessModel::ColumnCount; ++c)
+        m_tree->header()->setSectionHidden(c, true);
+    m_tree->header()->setSectionsMovable(true);
+    m_tree->header()->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_tree->header(), &QWidget::customContextMenuRequested,
+            this, &MainWindow::showHeaderMenu);
+    {
+        const QByteArray hdr = st.value(QStringLiteral("ui/processHeader")).toByteArray();
+        if (!hdr.isEmpty() && st.value(QStringLiteral("ui/processHeaderColumns")).toInt() == ProcessModel::ColumnCount)
+            m_tree->header()->restoreState(hdr);
+    }
+    connect(m_tree, &QWidget::customContextMenuRequested,
+            this, &MainWindow::showContextMenu);
+    connect(m_tree->selectionModel(), &QItemSelectionModel::currentChanged,
+            this, &MainWindow::onCurrentChanged);
+    connect(m_tree, &QAbstractItemView::doubleClicked, this,
+            [this](const QModelIndex &) { propertiesCurrent(); });
+
+    connect(modeGroup, &QButtonGroup::idClicked, this, [this](int flatId) {
+        const bool flat = (flatId != 0);
+        m_model->setFlatMode(flat);
+        m_tree->setRootIsDecorated(!flat);
+        QSettings().setValue(QStringLiteral("ui/processFlatMode"), flat);
+        if (!flat)
+            expandTreeSmart();
+    });
+    connect(scopeGroup, &QButtonGroup::idClicked, this, [this](int sc) {
+        m_proxy->setScopeFilter(static_cast<ProcessFilterProxy::ScopeFilter>(sc));
+        QSettings().setValue(QStringLiteral("ui/processScope"), sc);
+        if (!m_model->flatMode())
+            expandTreeSmart();
+    });
+    connect(m_chkHideKernel, &QCheckBox::toggled, this, [this](bool hide) {
+        m_proxy->setHideKernelThreads(hide);
+        QSettings().setValue(QStringLiteral("ui/hideKernelThreads"), hide);
+    });
+
+    // ---- painel de detalhes (recolhível) ----
+    m_detail = new DetailPanel(page);
+    m_detail->setVisible(savedDetails);
+    connect(m_btnToggleDetails, &QPushButton::toggled, this, [this](bool show) {
+        m_detail->setVisible(show);
+        QSettings().setValue(QStringLiteral("ui/showDetails"), show);
+    });
+
+    auto *splitter = new QSplitter(Qt::Vertical, page);
+    m_splitter = splitter;
+    splitter->addWidget(m_tree);
+    splitter->addWidget(m_detail);
+    splitter->setStretchFactor(0, 3);
+    splitter->setStretchFactor(1, 2);
+    splitter->restoreState(st.value(QStringLiteral("ui/splitter")).toByteArray());
+    lay->addWidget(splitter, 1);
+
+    return page;
+}
+
+void MainWindow::expandTreeSmart()
+{
+    if (m_model->flatMode())
+        return;
+    // Expande a árvore evitando abrir o kthreadd (PID 2) e suas centenas de kworkers.
+    std::function<void(const QModelIndex &)> walk = [&](const QModelIndex &parent) {
+        const int rows = m_proxy->rowCount(parent);
+        for (int r = 0; r < rows; ++r) {
+            const QModelIndex idx = m_proxy->index(r, 0, parent);
+            const int pid = idx.data(ProcessModel::PidRole).toInt();
+            const bool isKernel = idx.data(ProcessModel::KernelRole).toBool();
+            if (pid == 2 || isKernel)
+                continue;
+            if (m_proxy->rowCount(idx) > 0) {
+                m_tree->expand(idx);
+                walk(idx);
+            }
+        }
+    };
+    walk(QModelIndex());
+}
+
 void MainWindow::buildMenusAndToolbar()
 {
     // ===================== Menu bar =====================
-    // -- Hacker --
-    auto *mHacker = menuBar()->addMenu(i18n("&Hacker"));
-    connect(mHacker->addAction(ic("system-run"), i18n("Executar...")), &QAction::triggered,
+    // -- Arquivo --
+    auto *mFile = menuBar()->addMenu(i18n("&Arquivo"));
+    connect(mFile->addAction(ic("system-run"), i18n("Executar...")), &QAction::triggered,
             this, &MainWindow::runCommand);
-    connect(mHacker->addAction(ic("system-users"), i18n("Executar como...")), &QAction::triggered,
+    connect(mFile->addAction(ic("system-users"), i18n("Executar como...")), &QAction::triggered,
             this, &MainWindow::runAsDialog);
-    mHacker->addSeparator();
-    connect(mHacker->addAction(ic("edit-find"), i18n("Localizar handles ou DLLs...")),
+    mFile->addSeparator();
+    connect(mFile->addAction(ic("edit-find"), i18n("Localizar handles ou DLLs...")),
             &QAction::triggered, this, &MainWindow::findHandlesOrDlls);
-    auto *actSysInfo = mHacker->addAction(ic("utilities-system-monitor"), i18n("Informação do sistema..."));
+    auto *actSysInfo = mFile->addAction(ic("utilities-system-monitor"), i18n("Informação do sistema..."));
     actSysInfo->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
     connect(actSysInfo, &QAction::triggered, this, &MainWindow::systemInformation);
-    mHacker->addSeparator();
-    auto *actSave = mHacker->addAction(ic("document-save-as"), i18n("Salvar lista de processos..."));
+    mFile->addSeparator();
+    auto *actSave = mFile->addAction(ic("document-save-as"), i18n("Salvar lista de processos..."));
     actSave->setShortcut(QKeySequence::Save);
     connect(actSave, &QAction::triggered, this, &MainWindow::saveProcessList);
-    mHacker->addSeparator();
-    connect(mHacker->addAction(ic("configure"), i18n("Opções...")), &QAction::triggered,
+    mFile->addSeparator();
+    connect(mFile->addAction(ic("configure"), i18n("Opções...")), &QAction::triggered,
             this, &MainWindow::openOptions);
-    mHacker->addSeparator();
-    auto *actQuit = mHacker->addAction(ic("application-exit"), i18n("Sair"));
+    mFile->addSeparator();
+    auto *actQuit = mFile->addAction(ic("application-exit"), i18n("Sair"));
     actQuit->setShortcut(QKeySequence::Quit);
     connect(actQuit, &QAction::triggered, qApp, &QApplication::quit);
 
@@ -296,10 +465,14 @@ void MainWindow::buildMenusAndToolbar()
         connect(a, &QAction::triggered, this, [this, ms]() { setInterval(ms); });
     }
     mView->addSeparator();
-    connect(mView->addAction(i18n("Expandir tudo")), &QAction::triggered,
-            this, [this]() { m_tree->expandAll(); });
-    connect(mView->addAction(i18n("Recolher tudo")), &QAction::triggered,
-            this, [this]() { m_tree->collapseAll(); });
+    connect(mView->addAction(i18n("Expandir tudo")), &QAction::triggered, this, [this]() {
+        if (m_tabs->currentIndex() == 0) m_appsPanel->treeView()->expandAll();
+        else m_tree->expandAll();
+    });
+    connect(mView->addAction(i18n("Recolher tudo")), &QAction::triggered, this, [this]() {
+        if (m_tabs->currentIndex() == 0) m_appsPanel->treeView()->collapseAll();
+        else m_tree->collapseAll();
+    });
     connect(mView->addAction(i18n("Escolher colunas...")), &QAction::triggered, this, [this]() {
         showHeaderMenu(m_tree->header()->mapFromGlobal(QCursor::pos()));
     });
@@ -326,6 +499,7 @@ void MainWindow::buildMenusAndToolbar()
             theme::apply(t);
             QSettings().setValue(QStringLiteral("theme"), int(t));
             m_tree->viewport()->update();
+            m_appsPanel->treeView()->viewport()->update();
         });
     }
 
@@ -398,24 +572,14 @@ void MainWindow::buildMenusAndToolbar()
     connect(tb->addAction(ic("view-refresh"), i18n("Atualizar")), &QAction::triggered, this, [this]() {
         QMetaObject::invokeMethod(m_collector, "scanOnce", Qt::QueuedConnection);
     });
-    connect(tb->addAction(ic("configure"), i18n("Opções")), &QAction::triggered,
-            this, &MainWindow::openOptions);
-    connect(tb->addAction(ic("edit-find"), i18n("Localizar handles ou DLLs")), &QAction::triggered,
-            this, &MainWindow::findHandlesOrDlls);
     connect(tb->addAction(ic("utilities-system-monitor"), i18n("Informação do sistema")),
             &QAction::triggered, this, &MainWindow::systemInformation);
-    tb->addSeparator();
-    auto *actTerm = tb->addAction(ic("process-stop"), i18n("Terminar"));
-    actTerm->setToolTip(i18n("Terminar o processo selecionado (SIGTERM, tecla Del)"));
-    connect(actTerm, &QAction::triggered, this, [this]() { signalCurrent(SIGTERM); });
-    auto *actTree = tb->addAction(ic("edit-delete"), i18n("Matar árvore"));
-    actTree->setToolTip(i18n("Matar o processo e toda a descendência (Shift+Del)"));
-    connect(actTree, &QAction::triggered, this, [this]() { killTreeCurrent(); });
-    auto *actProps = tb->addAction(ic("document-properties"), i18n("Propriedades"));
-    actProps->setToolTip(i18n("Propriedades do processo (Enter)"));
-    connect(actProps, &QAction::triggered, this, [this]() { propertiesCurrent(); });
+    connect(tb->addAction(ic("edit-find"), i18n("Localizar handles ou DLLs")), &QAction::triggered,
+            this, &MainWindow::findHandlesOrDlls);
+    connect(tb->addAction(ic("configure"), i18n("Opções")), &QAction::triggered,
+            this, &MainWindow::openOptions);
 
-    // Atalhos que só valem com a lista em foco (Del no campo de busca não mata nada).
+    // Atalhos que só valem com a lista de processos em foco (Del no campo de busca não mata nada).
     auto treeShortcut = [this](const QKeySequence &k, auto fn) {
         auto *a = new QAction(m_tree);
         a->setShortcut(k);
@@ -435,13 +599,14 @@ void MainWindow::buildMenusAndToolbar()
     tb->addWidget(spacer);
     m_search = new QLineEdit(tb);
     m_search->setObjectName(QStringLiteral("processSearch"));
-    m_search->setPlaceholderText(i18n("Buscar processos (Ctrl+K)  user:nome  pid:N"));
-    m_search->setToolTip(i18n("Busca por nome, linha de comando, usuário ou PID.\n"
-                              "user:root mostra só os processos do root; pid:1234 acha um PID."));
+    m_search->setPlaceholderText(i18n("Buscar aplicativos ou processos (Ctrl+K)"));
+    m_search->setToolTip(i18n("Busca por aplicativo, nome do processo, linha de comando, usuário ou PID.\n"
+                              "Dicas: user:root filtra por usuário; pid:1234 encontra um PID exato."));
     m_search->setClearButtonEnabled(true);
-    m_search->setMaximumWidth(340);
+    m_search->setMaximumWidth(360);
     m_search->addAction(ic("edit-find"), QLineEdit::LeadingPosition);
     connect(m_search, &QLineEdit::textChanged, m_proxy, &ProcessFilterProxy::setFilterText);
+    connect(m_search, &QLineEdit::textChanged, m_appsPanel, &AppsPanel::setFilterText);
     tb->addWidget(m_search);
     auto *sc = new QAction(this);
     sc->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_K), QKeySequence::Find});
@@ -483,14 +648,32 @@ void MainWindow::onProcEvent(uint what, uint pid, uint ppid)
 
 void MainWindow::goToProcess(int pid)
 {
-    m_tabs->setCurrentIndex(0);
+    m_tabs->setCurrentIndex(m_procsTabIndex);
     const QModelIndex src = m_model->indexForPid(pid);
     if (!src.isValid()) {
         statusBar()->showMessage(i18n("Processo %1 não está na lista.", pid), 3000);
         return;
     }
-    const QModelIndex idx = m_proxy->mapFromSource(src);
+    QModelIndex idx = m_proxy->mapFromSource(src);
+    if (!idx.isValid()) {
+        // O processo estava oculto pelo filtro de escopo/kernel/busca: abre o escopo para mostrá-lo.
+        if (m_proxy->scopeFilter() != ProcessFilterProxy::AllProcesses) {
+            m_proxy->setScopeFilter(ProcessFilterProxy::AllProcesses);
+            if (m_btnScopeAll) m_btnScopeAll->setChecked(true);
+        }
+        if (m_proxy->hideKernelThreads() && src.data(ProcessModel::KernelRole).toBool()) {
+            m_proxy->setHideKernelThreads(false);
+            if (m_chkHideKernel) m_chkHideKernel->setChecked(false);
+        }
+        if (m_proxy->isFiltering())
+            m_search->clear();
+        idx = m_proxy->mapFromSource(src);
+    }
     if (!idx.isValid()) return;
+    if (!m_model->flatMode()) {
+        for (QModelIndex p = idx.parent(); p.isValid(); p = p.parent())
+            m_tree->expand(p);
+    }
     m_tree->setCurrentIndex(idx);
     m_tree->scrollTo(idx, QAbstractItemView::PositionAtCenter);
     m_tree->setFocus();
@@ -517,7 +700,7 @@ void MainWindow::onSnapshot(const QList<ProcInfo> &procs)
     m_countLabel->setText(i18n("Processos: %1   Threads: %2", procs.size(), threads));
 
     if (!m_didInitialExpand && !procs.isEmpty()) {
-        m_tree->expandAll();
+        expandTreeSmart();
         m_didInitialExpand = true;
     }
 }
@@ -656,10 +839,11 @@ void MainWindow::aboutDialog()
     const QString url = QStringLiteral("https://github.com/gabrielmf1998/ProcForge");
     KMessageBox::information(this,
         i18n("<h3>ProcForge %1</h3>"
-             "<p>Clone do Process Hacker para Linux.</p>"
-             "<p>Manipulação ativa do sistema sobre primitivas nativas: procfs, pidfd, "
-             "ptrace, process_vm_readv/writev, cgroups v2, netlink, eBPF e KWin, "
-             "com helper D-Bus privilegiado e polkit por ação.</p>"
+             "<p>Gerenciador e manipulador ativo de aplicativos e processos para Linux.</p>"
+             "<p>Agrupamento inteligente de aplicativos com controle direto, além de "
+             "ferramentas avançadas sobre primitivas nativas: procfs, pidfd, ptrace, "
+             "process_vm_readv/writev, cgroups v2, netlink, eBPF e KWin, com helper "
+             "D-Bus privilegiado e polkit por ação.</p>"
              "<p>Helper: %2</p>"
              "<p>Qt %3 · KDE Frameworks 6 · GPL-3.0-or-later<br>%4</p>",
              QCoreApplication::applicationVersion(),
@@ -743,6 +927,7 @@ void MainWindow::openOptions()
     s.setValue(QStringLiteral("theme"), th);
     theme::apply(theme::Theme(th));
     m_tree->viewport()->update();
+    m_appsPanel->treeView()->viewport()->update();
 
     const QString newLang = langCb->currentData().toString();
     if (newLang != s.value(QStringLiteral("language"), QStringLiteral("system")).toString()) {
@@ -794,39 +979,50 @@ void MainWindow::showContextMenu(const QPoint &pos)
                         ? i18n("%1 (PID %2, encerrado)", pi.name, pi.pid)
                         : i18n("%1 (PID %2)", pi.name, pi.pid));
 
-    connect(menu.addAction(i18n("Propriedades...")), &QAction::triggered,
+    // ---- Ações principais do dia a dia ----
+    connect(menu.addAction(ic("document-properties"), i18n("Propriedades...")), &QAction::triggered,
             this, [this]() { propertiesCurrent(); });
-    menu.addSeparator();
 
-    auto *sigMenu = menu.addMenu(i18n("Enviar sinal"));
-    struct { QString label; int sig; } sigs[] = {
-        {QStringLiteral("SIGTERM (15)"), SIGTERM},
-        {QStringLiteral("SIGKILL (9)"),  SIGKILL},
-        {QStringLiteral("SIGINT (2)"),   SIGINT},
-        {QStringLiteral("SIGHUP (1)"),   SIGHUP},
-        {QStringLiteral("SIGSTOP (19)"), SIGSTOP},
-        {QStringLiteral("SIGCONT (18)"), SIGCONT},
-        {QStringLiteral("SIGUSR1 (10)"), SIGUSR1},
-        {QStringLiteral("SIGUSR2 (12)"), SIGUSR2},
+    auto *winMenu = menu.addMenu(ic("go-top"), i18n("Janela"));
+    auto winAct = [this](kwin::WinAction a) {
+        ProcInfo cur;
+        if (!currentInfo(cur)) return;
+        QString err;
+        if (!kwin::runAction(cur.pid, a, &err))
+            KMessageBox::error(this, err);
     };
-    for (auto &s : sigs) {
-        int sig = s.sig;
-        connect(sigMenu->addAction(s.label), &QAction::triggered,
-                this, [this, sig]() { signalCurrent(sig); });
-    }
-
-    connect(menu.addAction(i18n("Suspender (STOP)")), &QAction::triggered,
-            this, [this]() { signalCurrent(SIGSTOP); });
-    connect(menu.addAction(i18n("Retomar (CONT)")), &QAction::triggered,
-            this, [this]() { signalCurrent(SIGCONT); });
+    connect(winMenu->addAction(i18n("Trazer para frente")), &QAction::triggered,
+            this, [winAct]() { winAct(kwin::WinAction::Activate); });
+    connect(winMenu->addAction(i18n("Minimizar")), &QAction::triggered,
+            this, [winAct]() { winAct(kwin::WinAction::Minimize); });
+    connect(winMenu->addAction(i18n("Restaurar")), &QAction::triggered,
+            this, [winAct]() { winAct(kwin::WinAction::Unminimize); });
+    connect(winMenu->addAction(i18n("Fechar janela")), &QAction::triggered,
+            this, [winAct]() { winAct(kwin::WinAction::Close); });
 
     menu.addSeparator();
-    connect(menu.addAction(i18n("Matar árvore inteira")), &QAction::triggered,
+    connect(menu.addAction(ic("window-close"), i18n("Fechar (SIGTERM)")), &QAction::triggered,
+            this, [this]() { signalCurrent(SIGTERM); });
+    connect(menu.addAction(ic("process-stop"), i18n("Forçar encerramento (SIGKILL)")), &QAction::triggered,
+            this, [this]() { signalCurrent(SIGKILL); });
+    connect(menu.addAction(ic("edit-delete"), i18n("Matar árvore inteira")), &QAction::triggered,
             this, [this]() { killTreeCurrent(); });
 
+    const bool paused = (pi.state == 'T' || pi.state == 't');
+    connect(menu.addAction(paused ? ic("media-playback-start") : ic("media-playback-pause"),
+                           paused ? i18n("Retomar (CONT)") : i18n("Suspender (STOP)")),
+            &QAction::triggered, this, [this, paused]() { signalCurrent(paused ? SIGCONT : SIGSTOP); });
+    {
+        const bool blocked = QFile::exists(QStringLiteral("/run/procforge/%1.netblock").arg(pi.pid));
+        connect(menu.addAction(blocked ? ic("network-connect") : ic("network-disconnect"),
+                               blocked ? i18n("Restabelecer rede") : i18n("Cortar rede (sem internet)")),
+                &QAction::triggered, this, [this, blocked]() { netBlockCurrent(!blocked); });
+    }
+
     menu.addSeparator();
-    // Classes de prioridade do Process Hacker mapeadas para nice.
-    auto *prioMenu = menu.addMenu(i18n("Prioridade"));
+    // ---- Desempenho e recursos ----
+    auto *perfMenu = menu.addMenu(ic("configure"), i18n("Desempenho e recursos"));
+    auto *prioMenu = perfMenu->addMenu(i18n("Prioridade"));
     struct { QString label; int nice; } prios[] = {
         {i18n("Alta (nice -10)"), -10}, {i18n("Acima do normal (nice -5)"), -5},
         {i18n("Normal (nice 0)"), 0}, {i18n("Abaixo do normal (nice 5)"), 5},
@@ -842,60 +1038,50 @@ void MainWindow::showContextMenu(const QPoint &pos)
     prioMenu->addSeparator();
     connect(prioMenu->addAction(i18n("Personalizada...")), &QAction::triggered,
             this, [this]() { reniceCurrent(); });
-    connect(menu.addAction(i18n("Afinidade de CPU...")), &QAction::triggered,
+    connect(perfMenu->addAction(i18n("Afinidade de CPU...")), &QAction::triggered,
             this, [this]() { affinityCurrent(); });
-    connect(menu.addAction(i18n("Escalonamento avançado...")), &QAction::triggered,
-            this, [this]() { schedCurrent(); });
-    connect(menu.addAction(i18n("Limites (prlimit)...")), &QAction::triggered,
-            this, [this]() { prlimitCurrent(); });
-    connect(menu.addAction(i18n("Threads (suspender/retomar)...")), &QAction::triggered,
-            this, [this]() { threadsCurrent(); });
-
-    auto *winMenu = menu.addMenu(i18n("Janela"));
-    auto winAct = [this](kwin::WinAction a) {
-        ProcInfo pi;
-        if (!currentInfo(pi)) return;
-        QString err;
-        if (!kwin::runAction(pi.pid, a, &err))
-            KMessageBox::error(this, err);
-    };
-    connect(winMenu->addAction(i18n("Trazer para frente")), &QAction::triggered,
-            this, [winAct]() { winAct(kwin::WinAction::Activate); });
-    connect(winMenu->addAction(i18n("Minimizar")), &QAction::triggered,
-            this, [winAct]() { winAct(kwin::WinAction::Minimize); });
-    connect(winMenu->addAction(i18n("Restaurar")), &QAction::triggered,
-            this, [winAct]() { winAct(kwin::WinAction::Unminimize); });
-    connect(winMenu->addAction(i18n("Fechar janela")), &QAction::triggered,
-            this, [winAct]() { winAct(kwin::WinAction::Close); });
-
-    connect(menu.addAction(i18n("Namespaces / containers...")), &QAction::triggered,
-            this, [this]() { namespacesCurrent(); });
-    connect(menu.addAction(i18n("Rastrear com eBPF...")), &QAction::triggered,
-            this, [this]() { ebpfCurrent(); });
-
-    menu.addSeparator();
-    connect(menu.addAction(i18n("Scanner de memória...")), &QAction::triggered,
-            this, [this]() {
-                ProcInfo pi;
-                if (!currentInfo(pi))
-                    return;
-                auto *w = new ScannerWindow(pi.pid, pi.starttime, pi.name);
-                w->setAttribute(Qt::WA_DeleteOnClose);
-                w->show();
-            });
-
-    menu.addSeparator();
-    connect(menu.addAction(i18n("Injetar biblioteca (.so)...")), &QAction::triggered,
-            this, [this]() { injectCurrent(); });
-    connect(menu.addAction(i18n("Limitar recursos (cgroup)...")), &QAction::triggered,
+    connect(perfMenu->addAction(i18n("Limitar recursos (cgroup)...")), &QAction::triggered,
             this, [this]() { cgroupLimitCurrent(); });
-    connect(menu.addAction(i18n("Remover limites (cgroup)")), &QAction::triggered,
+    connect(perfMenu->addAction(i18n("Remover limites (cgroup)")), &QAction::triggered,
             this, [this]() { cgroupReleaseCurrent(); });
-    {
-        const bool blocked = QFile::exists(QStringLiteral("/run/procforge/%1.netblock").arg(pi.pid));
-        connect(menu.addAction(blocked ? i18n("Restabelecer rede") : i18n("Cortar rede (sem internet)")),
-                &QAction::triggered, this, [this, blocked]() { netBlockCurrent(!blocked); });
+    perfMenu->addSeparator();
+    connect(perfMenu->addAction(i18n("Escalonamento avançado...")), &QAction::triggered,
+            this, [this]() { schedCurrent(); });
+    connect(perfMenu->addAction(i18n("Limites (prlimit)...")), &QAction::triggered,
+            this, [this]() { prlimitCurrent(); });
+
+    // ---- Ferramentas avançadas ----
+    auto *advMenu = menu.addMenu(ic("applications-development"), i18n("Ferramentas avançadas"));
+    connect(advMenu->addAction(i18n("Scanner de memória...")), &QAction::triggered,
+            this, [this]() {
+                ProcInfo cur;
+                if (currentInfo(cur)) scannerProc(cur);
+            });
+    connect(advMenu->addAction(i18n("Threads (suspender/retomar)...")), &QAction::triggered,
+            this, [this]() { threadsCurrent(); });
+    auto *sigMenu = advMenu->addMenu(i18n("Enviar sinal"));
+    struct { QString label; int sig; } sigs[] = {
+        {QStringLiteral("SIGTERM (15)"), SIGTERM},
+        {QStringLiteral("SIGKILL (9)"),  SIGKILL},
+        {QStringLiteral("SIGINT (2)"),   SIGINT},
+        {QStringLiteral("SIGHUP (1)"),   SIGHUP},
+        {QStringLiteral("SIGSTOP (19)"), SIGSTOP},
+        {QStringLiteral("SIGCONT (18)"), SIGCONT},
+        {QStringLiteral("SIGUSR1 (10)"), SIGUSR1},
+        {QStringLiteral("SIGUSR2 (12)"), SIGUSR2},
+    };
+    for (auto &s : sigs) {
+        int sig = s.sig;
+        connect(sigMenu->addAction(s.label), &QAction::triggered,
+                this, [this, sig]() { signalCurrent(sig); });
     }
+    advMenu->addSeparator();
+    connect(advMenu->addAction(i18n("Injetar biblioteca (.so)...")), &QAction::triggered,
+            this, [this]() { injectCurrent(); });
+    connect(advMenu->addAction(i18n("Namespaces / containers...")), &QAction::triggered,
+            this, [this]() { namespacesCurrent(); });
+    connect(advMenu->addAction(i18n("Rastrear com eBPF...")), &QAction::triggered,
+            this, [this]() { ebpfCurrent(); });
 
     menu.addSeparator();
     auto *aParent = menu.addAction(i18n("Ir para o processo pai"));
@@ -1089,17 +1275,21 @@ static QString exePathOf(const ProcInfo &pi)
     return first.startsWith(QLatin1Char('/')) ? first : QString();
 }
 
-void MainWindow::openLocationCurrent()
+void MainWindow::openLocationProc(const ProcInfo &pi)
 {
-    ProcInfo pi;
-    if (!currentInfo(pi))
-        return;
-    const QString exe = exePathOf(pi);
+    const QString exe = !pi.exePath.isEmpty() ? pi.exePath : exePathOf(pi);
     if (exe.isEmpty()) {
         KMessageBox::information(this, i18n("Não consegui descobrir o executável de %1 (kernel thread ou sem permissão).", pi.name));
         return;
     }
     QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(exe).absolutePath()));
+}
+
+void MainWindow::openLocationCurrent()
+{
+    ProcInfo pi;
+    if (currentInfo(pi))
+        openLocationProc(pi);
 }
 
 void MainWindow::copyTextCurrent(int what)
@@ -1210,12 +1400,170 @@ void MainWindow::copyPidCurrent()
     QApplication::clipboard()->setText(QString::number(pi.pid));
 }
 
+void MainWindow::propertiesProc(const ProcInfo &pi)
+{
+    if (pi.pid <= 0)
+        return;
+    (new ProcessProperties(pi.pid, pi.starttime, pi.name))->show();  // WA_DeleteOnClose
+}
+
+void MainWindow::scannerProc(const ProcInfo &pi)
+{
+    if (pi.pid <= 0)
+        return;
+    auto *w = new ScannerWindow(pi.pid, pi.starttime, pi.name);
+    w->setAttribute(Qt::WA_DeleteOnClose);
+    w->show();
+}
+
 void MainWindow::propertiesCurrent()
 {
     ProcInfo pi;
-    if (!currentInfo(pi))
+    if (currentInfo(pi))
+        propertiesProc(pi);
+}
+
+void MainWindow::closeTargets(const QString &label, const QList<ProcInfo> &targets, bool forceKill)
+{
+    if (targets.isEmpty())
         return;
-    (new ProcessProperties(pi.pid, pi.starttime, pi.name))->show();  // WA_DeleteOnClose
+    bool hasSystem = false;
+    for (const ProcInfo &p : targets)
+        if (p.ppid == 0 || p.pid == 1 || p.kernel) hasSystem = true;
+
+    QString text;
+    if (targets.size() == 1) {
+        const ProcInfo &pi = targets.first();
+        text = forceKill
+            ? i18n("Encerrar à força %1 (PID %2) com SIGKILL? O processo não terá chance de salvar nada.", label, pi.pid)
+            : i18n("Fechar %1 (PID %2)?", label, pi.pid);
+    } else {
+        text = forceKill
+            ? i18n("Encerrar à força todos os %1 processos de %2 (SIGKILL)? Dados não salvos serão perdidos.", targets.size(), label)
+            : i18n("Fechar %1 (%2 processos)?", label, targets.size());
+    }
+    if (hasSystem)
+        text += QStringLiteral("\n\n") + i18n("ATENÇÃO: inclui processo do sistema; encerrá-lo pode travar ou reiniciar a máquina.");
+
+    const auto btn = KMessageBox::warningContinueCancel(
+        this, text,
+        forceKill ? i18n("Forçar encerramento") : i18n("Fechar aplicativo"),
+        KGuiItem(forceKill ? i18n("Forçar encerramento") : i18n("Fechar"), QStringLiteral("process-stop")),
+        KStandardGuiItem::cancel(),
+        hasSystem ? QString() : QStringLiteral("confirm-signal"));
+    if (btn != KMessageBox::Continue)
+        return;
+
+    auto rescan = [this]() { QMetaObject::invokeMethod(m_collector, "scanOnce", Qt::QueuedConnection); };
+
+    // No fechamento gentil (SIGTERM) de um app multiprocesso, manda só para as raízes do grupo
+    // para que o app principal encerre seus filhos ordenadamente. No SIGKILL, encerra todos.
+    QList<ProcInfo> list = targets;
+    if (!forceKill && targets.size() > 1) {
+        QSet<int> pids;
+        for (const ProcInfo &p : targets) pids.insert(p.pid);
+        QList<ProcInfo> roots;
+        for (const ProcInfo &p : targets)
+            if (!pids.contains(p.ppid)) roots.append(p);
+        if (!roots.isEmpty())
+            list = roots;
+    }
+
+    const int sig = forceKill ? SIGKILL : SIGTERM;
+    int sent = 0;
+    QString lastErr;
+    QList<ProcInfo> needPriv;
+    for (const ProcInfo &p : list) {
+        actions::Result r = actions::sendSignal(p.pid, p.starttime, sig);
+        if (r.ok) ++sent;
+        else if (r.needsPrivilege()) needPriv.append(p);
+        else lastErr = r.error;
+    }
+
+    if (!needPriv.isEmpty()) {
+        const ProcInfo &p = needPriv.first();
+        if (forceKill && targets.size() > 1) {
+            helper::killTreeAsync(p.pid, p.starttime, this, [this, label, rescan](const QString &out, const QString &err) {
+                if (!err.isEmpty()) KMessageBox::error(this, err);
+                else statusBar()->showMessage(i18n("%1: %2 processo(s) encerrado(s).", label, out), 4000);
+                rescan();
+            });
+        } else {
+            helper::sendSignalAsync(p.pid, p.starttime, sig, this, [this, rescan](actions::Result hr) {
+                if (!hr.ok) KMessageBox::error(this, hr.error);
+                rescan();
+            });
+        }
+        return;
+    }
+
+    if (sent == 0 && !lastErr.isEmpty())
+        KMessageBox::error(this, lastErr);
+    else if (sent > 0)
+        statusBar()->showMessage(forceKill
+            ? i18n("%1 encerrado à força (%2 processo(s)).", label, sent)
+            : i18n("Sinal de fechamento enviado para %1.", label), 4000);
+    rescan();
+}
+
+void MainWindow::pauseToggleTargets(const QString &label, const QList<ProcInfo> &targets, bool pause)
+{
+    if (targets.isEmpty())
+        return;
+    const int sig = pause ? SIGSTOP : SIGCONT;
+    int okCount = 0;
+    QString lastErr;
+    QList<ProcInfo> needPriv;
+    for (const ProcInfo &p : targets) {
+        actions::Result r = actions::sendSignal(p.pid, p.starttime, sig);
+        if (r.ok) ++okCount;
+        else if (r.needsPrivilege()) needPriv.append(p);
+        else lastErr = r.error;
+    }
+    auto rescan = [this]() { QMetaObject::invokeMethod(m_collector, "scanOnce", Qt::QueuedConnection); };
+    if (!needPriv.isEmpty()) {
+        const ProcInfo &p = needPriv.first();
+        helper::sendSignalAsync(p.pid, p.starttime, sig, this, [this, label, pause, rescan](actions::Result hr) {
+            if (!hr.ok) KMessageBox::error(this, hr.error);
+            else statusBar()->showMessage(pause ? i18n("%1 pausado.", label) : i18n("%1 retomado.", label), 4000);
+            rescan();
+        });
+        return;
+    }
+    if (okCount == 0 && !lastErr.isEmpty())
+        KMessageBox::error(this, lastErr);
+    else
+        statusBar()->showMessage(pause
+            ? i18n("%1 pausado (%2 processo(s)).", label, okCount)
+            : i18n("%1 retomado (%2 processo(s)).", label, okCount), 4000);
+    rescan();
+}
+
+void MainWindow::setPriorityTargets(const QString &label, const QList<ProcInfo> &targets, int nice)
+{
+    if (targets.isEmpty())
+        return;
+    int okCount = 0;
+    QString lastErr;
+    QList<ProcInfo> needPriv;
+    for (const ProcInfo &p : targets) {
+        actions::Result r = actions::renice(p.pid, nice);
+        if (r.ok) ++okCount;
+        else if (r.needsPrivilege()) needPriv.append(p);
+        else lastErr = r.error;
+    }
+    if (!needPriv.isEmpty()) {
+        const ProcInfo &p = needPriv.first();
+        helper::reniceAsync(p.pid, p.starttime, nice, this, [this, label, nice](actions::Result hr) {
+            if (!hr.ok) KMessageBox::error(this, hr.error);
+            else statusBar()->showMessage(i18n("Prioridade de %1: nice %2.", label, nice), 3000);
+        });
+        return;
+    }
+    if (okCount == 0 && !lastErr.isEmpty())
+        KMessageBox::error(this, lastErr);
+    else
+        statusBar()->showMessage(i18n("Prioridade de %1: nice %2.", label, nice), 3000);
 }
 
 void MainWindow::injectCurrent()
@@ -1259,7 +1607,13 @@ void MainWindow::injectCurrent()
 void MainWindow::cgroupLimitCurrent()
 {
     ProcInfo pi;
-    if (!currentInfo(pi))
+    if (currentInfo(pi))
+        cgroupLimitProc(pi);
+}
+
+void MainWindow::cgroupLimitProc(const ProcInfo &pi)
+{
+    if (pi.pid <= 0)
         return;
 
     QDialog dlg(this);
@@ -1314,7 +1668,13 @@ void MainWindow::cgroupLimitCurrent()
 void MainWindow::cgroupReleaseCurrent()
 {
     ProcInfo pi;
-    if (!currentInfo(pi))
+    if (currentInfo(pi))
+        cgroupReleaseProc(pi);
+}
+
+void MainWindow::cgroupReleaseProc(const ProcInfo &pi)
+{
+    if (pi.pid <= 0)
         return;
     const QString name = pi.name;
     const int pid = pi.pid;
@@ -1327,13 +1687,19 @@ void MainWindow::cgroupReleaseCurrent()
 void MainWindow::netBlockCurrent(bool block)
 {
     ProcInfo pi;
-    if (!currentInfo(pi))
+    if (currentInfo(pi))
+        netBlockProc(pi.name, pi, block);
+}
+
+void MainWindow::netBlockProc(const QString &label, const ProcInfo &pi, bool block)
+{
+    if (pi.pid <= 0)
         return;
-    const QString name = pi.name;
-    helper::netBlockAsync(pi.pid, pi.starttime, block, this, [this, name, block](actions::Result r) {
+    helper::netBlockAsync(pi.pid, pi.starttime, block, this, [this, label, block](actions::Result r) {
         if (!r.ok) { KMessageBox::error(this, r.error); return; }
-        statusBar()->showMessage(block ? i18n("Rede cortada para %1.", name)
-                                       : i18n("Rede restabelecida para %1.", name), 4000);
+        statusBar()->showMessage(block ? i18n("Rede cortada para %1.", label)
+                                       : i18n("Rede restabelecida para %1.", label), 4000);
+        QMetaObject::invokeMethod(m_collector, "scanOnce", Qt::QueuedConnection);
     });
 }
 

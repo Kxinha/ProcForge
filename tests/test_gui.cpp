@@ -123,17 +123,36 @@ private Q_SLOTS:
 
         MainWindow w;
         w.show();
-        auto *tree = w.findChild<QTreeView*>();
-        QVERIFY(tree);
+        auto *appsTree = w.findChild<QTreeView*>(QStringLiteral("appsTree"));
+        auto *tree = w.findChild<QTreeView*>(QStringLiteral("processTree"));
+        auto *btnTree = w.findChild<QPushButton*>(QStringLiteral("btnModeTree"));
+        auto *btnFlat = w.findChild<QPushButton*>(QStringLiteral("btnModeFlat"));
+        QVERIFY(appsTree && tree && btnTree && btnFlat);
         QTRY_VERIFY_WITH_TIMEOUT(tree->model() && tree->model()->rowCount() > 0, 5000);
 
-        // O fakeapp aparece no modelo, com os 2 filhos debaixo dele.
+        // Aba inicial é Aplicativos (índice 0).
+        auto *tabs = w.findChild<QTabWidget*>();
+        QVERIFY(tabs);
+        QCOMPARE(tabs->currentIndex(), 0);
+        QVERIFY(tabs->count() >= 5);
+
+        // goToProcess muda para a aba Processos e seleciona o fakeapp.
         QVERIFY(QMetaObject::invokeMethod(&w, "goToProcess", Q_ARG(int, app.pid())));
+        QCOMPARE(tabs->currentIndex(), 1);
         QTRY_VERIFY_WITH_TIMEOUT(tree->currentIndex().isValid(), 4000);
         QCOMPARE(tree->currentIndex().data(ProcessModel::PidRole).toInt(), app.pid());
+
+        // No modo Árvore (PID), o fakeapp exibe seus 2 filhos debaixo dele.
+        btnTree->click();
+        QVERIFY(QMetaObject::invokeMethod(&w, "goToProcess", Q_ARG(int, app.pid())));
         QTRY_COMPARE_WITH_TIMEOUT(tree->model()->rowCount(tree->currentIndex().siblingAtColumn(0)), 2, 4000);
 
-        // Busca: user:/pid: e texto.
+        // No modo Lista simples (plano), o fakeapp volta para o topo sem filhos aninhados.
+        btnFlat->click();
+        QVERIFY(QMetaObject::invokeMethod(&w, "goToProcess", Q_ARG(int, app.pid())));
+        QTRY_COMPARE_WITH_TIMEOUT(tree->model()->rowCount(tree->currentIndex().siblingAtColumn(0)), 0, 4000);
+
+        // Busca: user:/pid: e texto (filtra Aplicativos e Processos).
         auto *search = w.findChild<QLineEdit*>(QStringLiteral("processSearch"));
         QVERIFY(search);
         search->setText(QStringLiteral("pid:%1").arg(app.pid()));
@@ -150,12 +169,10 @@ private Q_SLOTS:
         QCOMPARE(visible, 1);
         search->clear();
 
-        // Passa por todas as abas (Serviços e Rede rodam systemctl/ss assíncronos).
-        auto *tabs = w.findChild<QTabWidget*>();
-        QVERIFY(tabs);
+        // Passa por todas as abas (Aplicativos, Processos, Serviços, Rede, Disco).
         for (int i = 0; i < tabs->count(); ++i) {
             tabs->setCurrentIndex(i);
-            QTest::qWait(1200);
+            QTest::qWait(1000);
         }
         tabs->setCurrentIndex(0);
 

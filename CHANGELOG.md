@@ -3,6 +3,19 @@
 As notas completas de cada versão ficam em [`docs/releases/`](docs/releases/) e são
 as mesmas publicadas nas releases do GitHub e do GitLab.
 
+## 0.6.0 (2026-11-27)
+
+Interface humanizada para Linux: nova aba principal **Aplicativos** agrupando
+programas abertos (via cgroups v2 do systemd, `.desktop`, Flatpak, Snap,
+AppImage e Wine/Proton) com métricas somadas, barras discretas de uso,
+subprocessos com papéis legíveis e barra de controle rápido no rodapé (Focar
+janela, Pausar/Retomar, Cortar rede, Limitar, Fechar, Forçar). Aba **Processos**
+aprimorada com alternância **Lista simples / Árvore (PID)**, filtros rápidos
+(Meus processos, Serviços, Sistema, Ocultar kernel), painel de detalhes
+recolhível, menu de contexto reorganizado, controle de janelas KWin multi-PID e
+contraste corrigido no tema Escuro.
+Detalhes em [`docs/releases/v0.6.0.md`](docs/releases/v0.6.0.md).
+
 ## 0.5.0 (2026-11-18)
 
 Atualização dentro do app com verificação SHA256, janela de informação do

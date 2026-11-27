@@ -1,5 +1,5 @@
 Name:           procforge
-Version:        0.5.0
+Version:        0.6.0
 Release:        1%{?dist}
 Summary:        Clone do Process Hacker para Linux — manipulação ativa de processos, memória e sistema
 
@@ -84,6 +84,27 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_datadir}/locale/en/LC_MESSAGES/procforge.mo
 
 %changelog
+* Fri Nov 27 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.6.0-1
+- Interface humanizada: nova aba principal "Aplicativos" que agrupa os apps
+  abertos no Linux (via cgroups v2 do systemd, .desktop, Flatpak, Snap,
+  AppImage e Wine/Proton) com nome amigável, ícone real, uso somado de CPU,
+  memória e disco, barras visuais discretas e pílulas de estado (Pausado,
+  Sem internet, Limitado).
+- Barra de controle direto no rodapé da aba Aplicativos: Focar janela,
+  Pausar/Retomar todo o aplicativo, Cortar/Restabelecer rede, Limitar recursos,
+  Fechar, Forçar encerramento e menu Mais (Propriedades, Prioridade, Scanner de
+  memória, Ver na aba Processos, Abrir local do arquivo).
+- Expandir um aplicativo mostra seus subprocessos com papéis legíveis
+  (Processo principal, Aba / Renderização, Processo gráfico GPU, Serviço de
+  rede, etc.).
+- Aba Processos reformulada: alternância entre Lista simples (ordenação global
+  por CPU/RAM) e Árvore (PID) com kthreadd recolhido por padrão, filtros rápidos
+  (Meus processos, Todos, Serviços, Sistema), opção Ocultar threads do kernel e
+  painel inferior de Detalhes recolhível.
+- Menu de contexto organizado em grupos (Desempenho e recursos, Ferramentas
+  avançadas), menu principal renomeado para Arquivo, controle de janelas KWin
+  multi-PID e contraste corrigido no tema Escuro.
+
 * Wed Nov 18 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.5.0-1
 - Atualização dentro do app: Ajuda > Verificar atualizações mostra as notas da
   versão e instala com um clique (procforge-update), conferindo SHA256SUMS.

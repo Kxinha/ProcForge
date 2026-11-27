@@ -65,6 +65,7 @@ bool         netTotals(quint64 *rx, quint64 *tx);
 bool         diskTotals(quint64 *read, quint64 *written);
 quint32      uidOf(int pid);                          // st_uid de /proc/<pid>
 QString      cmdlineOf(int pid);                     // /proc/<pid>/cmdline (NUL -> espaço)
+QString      exeOf(int pid);                         // readlink(/proc/<pid>/exe), sem " (deleted)"
 QString      cgroupOf(int pid);                      // caminho cgroup v2 (linha "0::/...")
 bool         ioBytesOf(int pid, quint64 *total);     // read_bytes+write_bytes de /proc/<pid>/io
 bool         ioBytesOf(int pid, quint64 *read, quint64 *written);

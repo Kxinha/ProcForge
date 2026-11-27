@@ -32,13 +32,18 @@ public:
     static constexpr int kDefaultColumns = ColDesc + 1;
     enum Roles {
         SortRole = Qt::UserRole + 1,
-        PidRole, PpidRole, StateCharRole, StarttimeRole, CpuRole, UserRole, DyingRole
+        PidRole, PpidRole, StateCharRole, StarttimeRole, CpuRole, UserRole, DyingRole,
+        KernelRole, ServiceRole, UidRole
     };
     // Duração dos destaques de "novo" e "encerrado".
     static constexpr int kFlashMs = 1500;
 
     explicit ProcessModel(QObject *parent = nullptr);
     ~ProcessModel() override;
+
+    // Modo plano (lista simples ordenável globalmente) vs árvore por PPID.
+    bool        flatMode() const { return m_flatMode; }
+    void        setFlatMode(bool flat);
 
     // QAbstractItemModel
     QModelIndex index(int row, int column, const QModelIndex &parent = {}) const override;
@@ -76,4 +81,5 @@ private:
     int                        m_dying = 0;
     QTimer                    *m_purgeTimer = nullptr;
     bool                       m_firstSnapshotDone = false; // não "flasha" a carga inicial
+    bool                       m_flatMode = false;
 };

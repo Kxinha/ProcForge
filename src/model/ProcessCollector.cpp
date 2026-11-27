@@ -77,6 +77,8 @@ void ProcessCollector::scanOnce()
             pi.uid     = cit->uid;
             pi.user    = cit->user;
             pi.cmdline = cit->cmdline;
+            pi.exePath = cit->exePath;
+            pi.cgroup  = cit->cgroup;
             pi.service = cit->service;
             pi.kernel  = cit->kernel;
         } else {
@@ -84,12 +86,17 @@ void ProcessCollector::scanOnce()
             pi.user    = procfs::userName(pi.uid);
             pi.cmdline = procfs::cmdlineOf(pid);
             pi.kernel  = pi.cmdline.isEmpty();
-            if (pi.kernel)
+            if (pi.kernel) {
                 pi.cmdline = QStringLiteral("[%1]").arg(pi.name); // kernel thread
-            const QString cg = procfs::cgroupOf(pid);
-            pi.service = cg.contains(QLatin1String(".service")) || cg.contains(QLatin1String(".socket"));
+            } else {
+                pi.exePath = procfs::exeOf(pid);
+            }
+            pi.cgroup  = procfs::cgroupOf(pid);
+            pi.service = pi.cgroup.contains(QLatin1String(".service"))
+                      || pi.cgroup.contains(QLatin1String(".socket"));
         }
-        newCache.insert(pid, Cached{st.starttime, pi.uid, pi.user, pi.cmdline, pi.service, pi.kernel});
+        newCache.insert(pid, Cached{st.starttime, pi.uid, pi.user, pi.cmdline,
+                                    pi.exePath, pi.cgroup, pi.service, pi.kernel});
 
         // CPU em % do total (0..100, como o Process Hacker).
         const quint64 procTime = st.utime + st.stime;
