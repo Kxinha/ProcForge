@@ -60,8 +60,15 @@ void setRlimitAsync(int pid, quint64 starttime, int resource, quint64 soft, quin
 void injectLibraryAsync(int pid, quint64 starttime, const QString &path, QObject *ctx, ResultCb cb);
 void cgroupThrottleAsync(int pid, quint64 starttime, int cpuPercent, quint64 memMaxBytes,
                          quint64 pidsMax, quint64 ioMaxBps, QObject *ctx, ResultCb cb);
+void cgroupThrottlePidsAsync(const QList<int> &pids, const QList<quint64> &starttimes,
+                             int cpuPercent, quint64 memMaxBytes, quint64 pidsMax,
+                             quint64 ioMaxBps, QObject *ctx, ResultCb cb);
 void cgroupReleaseAsync(int pid, quint64 starttime, QObject *ctx, ResultCb cb);
+void cgroupReleasePidsAsync(const QList<int> &pids, const QList<quint64> &starttimes,
+                            QObject *ctx, ResultCb cb);
 void netBlockAsync(int pid, quint64 starttime, bool block, QObject *ctx, ResultCb cb);
+void netBlockPidsAsync(const QList<int> &pids, const QList<quint64> &starttimes,
+                       bool block, QObject *ctx, ResultCb cb);
 
 // Retornam texto (err vazio em sucesso), assíncronos.
 using StrCb = std::function<void(const QString &out, const QString &err)>;

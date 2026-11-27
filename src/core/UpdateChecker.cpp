@@ -12,18 +12,18 @@
 
 namespace {
 
-// gabrielmf1998/ProcForge no GitHub; gabriel17166/ProcForge no GitLab (README).
+// Kxinha/ProcForge no GitHub; kxinha/ProcForge no GitLab (README).
 // PROCFORGE_RELEASES_API / PROCFORGE_GITLAB_API trocam as URLs (testes).
 QString githubApi()
 {
     const QByteArray env = qgetenv("PROCFORGE_RELEASES_API");
-    return env.isEmpty() ? QStringLiteral("https://api.github.com/repos/gabrielmf1998/ProcForge/releases/latest")
+    return env.isEmpty() ? QStringLiteral("https://api.github.com/repos/Kxinha/ProcForge/releases/latest")
                          : QString::fromUtf8(env) + QStringLiteral("/latest");
 }
 QString gitlabApi()
 {
     const QByteArray env = qgetenv("PROCFORGE_GITLAB_API");
-    return env.isEmpty() ? QStringLiteral("https://gitlab.com/api/v4/projects/gabriel17166%2FProcForge/releases?per_page=1")
+    return env.isEmpty() ? QStringLiteral("https://gitlab.com/api/v4/projects/kxinha%2FProcForge/releases?per_page=1")
                          : QString::fromUtf8(env);
 }
 

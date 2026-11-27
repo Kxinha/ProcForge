@@ -32,9 +32,9 @@ Q_SIGNALS:
     void closeWindowRequested(const QList<int> &pids);
     void closeTargetsRequested(const QString &label, const QList<ProcInfo> &targets, bool forceKill);
     void pauseToggleRequested(const QString &label, const QList<ProcInfo> &targets, bool pause);
-    void netBlockRequested(const QString &label, const ProcInfo &primary, bool block);
-    void limitResourcesRequested(const ProcInfo &primary);
-    void releaseLimitsRequested(const ProcInfo &primary);
+    void netBlockRequested(const QString &label, const QList<ProcInfo> &targets, bool block);
+    void limitResourcesRequested(const QString &label, const QList<ProcInfo> &targets);
+    void releaseLimitsRequested(const QString &label, const QList<ProcInfo> &targets);
     void setPriorityRequested(const QString &label, const QList<ProcInfo> &targets, int nice);
     void propertiesRequested(const ProcInfo &proc);
     void scannerRequested(const ProcInfo &proc);
@@ -49,6 +49,7 @@ private:
     struct Selection {
         bool                  valid = false;
         bool                  isGroup = false;
+        int                   itemCount = 0;
         QString               label;
         QString               subtitle;
         QIcon                 icon;

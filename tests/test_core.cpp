@@ -416,6 +416,22 @@ private Q_SLOTS:
 
         gp.setFilterText(QStringLiteral("CoolGame"));
         QCOMPARE(gp.rowCount(), 1);
+
+        // Mesclagem automática de apps divididos entre .service launcher e .scope filho (sem .desktop próprio).
+        ProcInfo launcher = mk(400, 1, 400, QStringLiteral("myapp-launcher"), QStringLiteral("me"));
+        launcher.uid = me;
+        launcher.exePath = QStringLiteral("/opt/customapp/launcher");
+        launcher.cgroup = QStringLiteral("/user.slice/user-1000.slice/user@1000.service/app.slice/app-custom\x2dgui@abc.service");
+
+        ProcInfo worker = mk(401, 400, 401, QStringLiteral("CustomApp"), QStringLiteral("me"));
+        worker.uid = me;
+        worker.exePath = QStringLiteral("/opt/customapp/CustomApp");
+        worker.cgroup = QStringLiteral("/user.slice/user-1000.slice/user@1000.service/app.slice/app-com.customapp.gui-401.scope");
+
+        const auto merged = app_catalog::groupSnapshot({launcher, worker}, me);
+        QCOMPARE(merged.size(), 1);
+        QCOMPARE(merged.first().members.size(), 2);
+        QVERIFY(!app_catalog::friendlyNameForProc(launcher).isEmpty());
     }
 };
 

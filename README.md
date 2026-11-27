@@ -110,20 +110,20 @@ No Windows, o Process Hacker precisa de um **driver em kernel mode** porque o SO
 Cola num terminal Linux (Fedora / Nobara, Arch e derivados, Debian 13+ / Ubuntu 24.10+). O script instala as dependências que faltam, compila e instala a GUI e o atualizador (no seu usuário) e o helper privilegiado (via `sudo` ou `pkexec`):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gabrielmf1998/ProcForge/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Kxinha/ProcForge/main/install.sh | bash
 ```
 
 Alternativa pelo GitLab:
 
 ```bash
-curl -fsSL https://gitlab.com/gabriel17166/ProcForge/-/raw/main/install.sh | bash
+curl -fsSL https://gitlab.com/kxinha/ProcForge/-/raw/main/install.sh | bash
 ```
 
 Depois é só abrir **ProcForge** no menu, ou rodar `procforge`.
 
 ### Pacote RPM (Fedora / Nobara / Bazzite)
 
-Baixe o `.rpm` da página de [Releases](https://github.com/gabrielmf1998/ProcForge/releases) e:
+Baixe o `.rpm` da página de [Releases](https://github.com/Kxinha/ProcForge/releases) e:
 
 ```bash
 # Fedora / Nobara (tradicional)
@@ -141,7 +141,7 @@ rpmbuild -ba packaging/procforge.spec   # com o tarball procforge-<versão>.tar.
 
 ### Pacote .deb (Debian / Ubuntu)
 
-Baixe o `.deb` da página de [Releases](https://github.com/gabrielmf1998/ProcForge/releases) e:
+Baixe o `.deb` da página de [Releases](https://github.com/Kxinha/ProcForge/releases) e:
 
 ```bash
 sudo apt install ./procforge_*_amd64.deb
@@ -167,7 +167,7 @@ makepkg -si   # compila e instala; pede sudo só para os pacotes de dependência
 
 ### AppImage (qualquer distro com KDE Plasma)
 
-Baixe o `.AppImage` da página de [Releases](https://github.com/gabrielmf1998/ProcForge/releases):
+Baixe o `.AppImage` da página de [Releases](https://github.com/Kxinha/ProcForge/releases):
 
 ```bash
 chmod +x ProcForge-*.AppImage
@@ -185,7 +185,7 @@ processos de outro usuário/root pedem `./install-helper.sh` (ou um dos pacotes 
 ### A partir do código-fonte
 
 ```bash
-git clone https://github.com/gabrielmf1998/ProcForge.git
+git clone https://github.com/Kxinha/ProcForge.git
 cd ProcForge
 ./install.sh            # instala deps, compila e instala tudo
 # ou manualmente:

@@ -35,6 +35,7 @@
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QPlainTextEdit>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStringList>
@@ -113,9 +114,9 @@ MainWindow::MainWindow(QWidget *parent)
             [runWinForPids](const QList<int> &pids) { runWinForPids(pids, kwin::WinAction::Close); });
     connect(m_appsPanel, &AppsPanel::closeTargetsRequested, this, &MainWindow::closeTargets);
     connect(m_appsPanel, &AppsPanel::pauseToggleRequested, this, &MainWindow::pauseToggleTargets);
-    connect(m_appsPanel, &AppsPanel::netBlockRequested, this, &MainWindow::netBlockProc);
-    connect(m_appsPanel, &AppsPanel::limitResourcesRequested, this, &MainWindow::cgroupLimitProc);
-    connect(m_appsPanel, &AppsPanel::releaseLimitsRequested, this, &MainWindow::cgroupReleaseProc);
+    connect(m_appsPanel, &AppsPanel::netBlockRequested, this, &MainWindow::netBlockTargets);
+    connect(m_appsPanel, &AppsPanel::limitResourcesRequested, this, &MainWindow::cgroupLimitTargets);
+    connect(m_appsPanel, &AppsPanel::releaseLimitsRequested, this, &MainWindow::cgroupReleaseTargets);
     connect(m_appsPanel, &AppsPanel::setPriorityRequested, this, &MainWindow::setPriorityTargets);
     connect(m_appsPanel, &AppsPanel::propertiesRequested, this, &MainWindow::propertiesProc);
     connect(m_appsPanel, &AppsPanel::scannerRequested, this, &MainWindow::scannerProc);
@@ -147,13 +148,24 @@ MainWindow::MainWindow(QWidget *parent)
 
     buildMenusAndToolbar();
 
-    // ---- barra de status ----
+    // ---- barra de status com mini-indicadores visuais ----
+    auto mkHealthBar = [this]() {
+        auto *bar = new QProgressBar(this);
+        bar->setRange(0, 100);
+        bar->setTextVisible(false);
+        bar->setFixedSize(64, 10);
+        return bar;
+    };
     m_cpuLabel   = new QLabel(this);
+    m_cpuBar     = mkHealthBar();
     m_memLabel   = new QLabel(this);
+    m_memBar     = mkHealthBar();
     m_countLabel = new QLabel(this);
     statusBar()->addWidget(m_cpuLabel);
+    statusBar()->addWidget(m_cpuBar);
     statusBar()->addWidget(new QLabel(QStringLiteral("   "), this));
     statusBar()->addWidget(m_memLabel);
+    statusBar()->addWidget(m_memBar);
     statusBar()->addWidget(new QLabel(QStringLiteral("   "), this));
     statusBar()->addWidget(m_countLabel);
 
@@ -172,6 +184,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_collector, &ProcessCollector::cpuUsage, this, [this](double pct) {
         m_cpuTotal = pct;
         m_cpuLabel->setText(i18n("CPU: %1%", QString::number(pct, 'f', 2)));
+        if (m_cpuBar) m_cpuBar->setValue(qBound(0, int(pct + 0.5), 100));
     });
     m_collectorThread->start();
     m_currentIntervalMs = QSettings().value(QStringLiteral("intervalMs"), 1000).toInt();
@@ -328,6 +341,7 @@ QWidget *MainWindow::buildProcessTab()
     m_tree->setExpandsOnDoubleClick(false);  // duplo-clique abre Propriedades
     m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
     m_tree->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_tree->setRootIsDecorated(!savedFlat);
     m_tree->header()->setStretchLastSection(true);
     m_tree->setColumnWidth(ProcessModel::ColName, 260);
@@ -425,7 +439,7 @@ void MainWindow::buildMenusAndToolbar()
     connect(mFile->addAction(ic("system-users"), i18n("Executar como...")), &QAction::triggered,
             this, &MainWindow::runAsDialog);
     mFile->addSeparator();
-    connect(mFile->addAction(ic("edit-find"), i18n("Localizar handles ou DLLs...")),
+    connect(mFile->addAction(ic("edit-find"), i18n("Localizar arquivos abertos / bibliotecas...")),
             &QAction::triggered, this, &MainWindow::findHandlesOrDlls);
     auto *actSysInfo = mFile->addAction(ic("utilities-system-monitor"), i18n("Informação do sistema..."));
     actSysInfo->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
@@ -558,9 +572,9 @@ void MainWindow::buildMenusAndToolbar()
     connect(mHelp->addAction(ic("update-none"), i18n("Verificar atualizações...")), &QAction::triggered,
             this, &MainWindow::checkForUpdates);
     connect(mHelp->addAction(ic("internet-services"), i18n("Página do projeto")), &QAction::triggered,
-            this, []() { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/gabrielmf1998/ProcForge"))); });
+            this, []() { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Kxinha/ProcForge"))); });
     connect(mHelp->addAction(ic("tools-report-bug"), i18n("Relatar um problema")), &QAction::triggered,
-            this, []() { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/gabrielmf1998/ProcForge/issues"))); });
+            this, []() { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Kxinha/ProcForge/issues"))); });
     mHelp->addSeparator();
     connect(mHelp->addAction(ic("help-about"), i18n("Sobre o ProcForge")), &QAction::triggered,
             this, &MainWindow::aboutDialog);
@@ -574,7 +588,7 @@ void MainWindow::buildMenusAndToolbar()
     });
     connect(tb->addAction(ic("utilities-system-monitor"), i18n("Informação do sistema")),
             &QAction::triggered, this, &MainWindow::systemInformation);
-    connect(tb->addAction(ic("edit-find"), i18n("Localizar handles ou DLLs")), &QAction::triggered,
+    connect(tb->addAction(ic("edit-find"), i18n("Arquivos abertos / libs")), &QAction::triggered,
             this, &MainWindow::findHandlesOrDlls);
     connect(tb->addAction(ic("configure"), i18n("Opções")), &QAction::triggered,
             this, &MainWindow::openOptions);
@@ -692,9 +706,11 @@ void MainWindow::onSnapshot(const QList<ProcInfo> &procs)
     const procfs::MemInfo mi = procfs::memInfo();
     if (mi.total > 0) {
         static const KFormat fmt;
+        const double memPct = 100.0 * double(mi.used()) / double(mi.total);
         m_memLabel->setText(i18n("Memória física: %1 (%2%)",
                                  fmt.formatByteSize(mi.used(), 2),
-                                 QString::number(100.0 * mi.used() / mi.total, 'f', 2)));
+                                 QString::number(memPct, 'f', 2)));
+        if (m_memBar) m_memBar->setValue(qBound(0, int(memPct + 0.5), 100));
         if (m_tray) m_tray->setStatus(m_cpuTotal, mi.used(), mi.total);
     }
     m_countLabel->setText(i18n("Processos: %1   Threads: %2", procs.size(), threads));
@@ -836,7 +852,7 @@ void MainWindow::aboutDialog()
         hv = helper::version();
     else if (helper::available())
         hv = i18n("instalado (inicia sob demanda)");
-    const QString url = QStringLiteral("https://github.com/gabrielmf1998/ProcForge");
+    const QString url = QStringLiteral("https://github.com/Kxinha/ProcForge");
     KMessageBox::information(this,
         i18n("<h3>ProcForge %1</h3>"
              "<p>Gerenciador e manipulador ativo de aplicativos e processos para Linux.</p>"
@@ -968,27 +984,55 @@ bool MainWindow::currentInfo(ProcInfo &out) const
     return out.pid > 0;
 }
 
+QList<ProcInfo> MainWindow::selectedInfos() const
+{
+    QList<ProcInfo> list;
+    QSet<int> seen;
+    if (m_tree->selectionModel()) {
+        for (const QModelIndex &idx : m_tree->selectionModel()->selectedRows(0)) {
+            const ProcInfo pi = m_model->infoForIndex(m_proxy->mapToSource(idx));
+            if (pi.pid > 0 && !seen.contains(pi.pid)) {
+                seen.insert(pi.pid);
+                list.append(pi);
+            }
+        }
+    }
+    if (list.isEmpty()) {
+        ProcInfo cur;
+        if (currentInfo(cur))
+            list.append(cur);
+    }
+    return list;
+}
+
 void MainWindow::showContextMenu(const QPoint &pos)
 {
-    ProcInfo pi;
-    if (!currentInfo(pi))
+    const QList<ProcInfo> sel = selectedInfos();
+    if (sel.isEmpty())
         return;
+    const ProcInfo pi = sel.first();
+    const bool multi = sel.size() > 1;
 
     QMenu menu(this);
-    menu.addSection(m_model->isDying(m_proxy->mapToSource(m_tree->currentIndex()))
-                        ? i18n("%1 (PID %2, encerrado)", pi.name, pi.pid)
-                        : i18n("%1 (PID %2)", pi.name, pi.pid));
+    if (multi) {
+        menu.addSection(i18n("%1 processos selecionados", sel.size()));
+    } else {
+        menu.addSection(m_model->isDying(m_proxy->mapToSource(m_tree->currentIndex()))
+                            ? i18n("%1 (PID %2, encerrado)", pi.name, QString::number(pi.pid))
+                            : i18n("%1 (PID %2)", pi.name, QString::number(pi.pid)));
+    }
 
     // ---- Ações principais do dia a dia ----
-    connect(menu.addAction(ic("document-properties"), i18n("Propriedades...")), &QAction::triggered,
-            this, [this]() { propertiesCurrent(); });
+    auto *aProps = menu.addAction(ic("document-properties"), i18n("Propriedades..."));
+    aProps->setEnabled(!multi);
+    connect(aProps, &QAction::triggered, this, [this]() { propertiesCurrent(); });
 
     auto *winMenu = menu.addMenu(ic("go-top"), i18n("Janela"));
-    auto winAct = [this](kwin::WinAction a) {
-        ProcInfo cur;
-        if (!currentInfo(cur)) return;
+    auto winAct = [this, sel](kwin::WinAction a) {
+        QList<int> pids;
+        for (const ProcInfo &p : sel) pids.append(p.pid);
         QString err;
-        if (!kwin::runAction(cur.pid, a, &err))
+        if (!kwin::runActionForPids(pids, a, &err))
             KMessageBox::error(this, err);
     };
     connect(winMenu->addAction(i18n("Trazer para frente")), &QAction::triggered,
@@ -1005,18 +1049,23 @@ void MainWindow::showContextMenu(const QPoint &pos)
             this, [this]() { signalCurrent(SIGTERM); });
     connect(menu.addAction(ic("process-stop"), i18n("Forçar encerramento (SIGKILL)")), &QAction::triggered,
             this, [this]() { signalCurrent(SIGKILL); });
-    connect(menu.addAction(ic("edit-delete"), i18n("Matar árvore inteira")), &QAction::triggered,
-            this, [this]() { killTreeCurrent(); });
+    auto *aKillTree = menu.addAction(ic("edit-delete"), i18n("Matar árvore inteira"));
+    aKillTree->setEnabled(!multi);
+    connect(aKillTree, &QAction::triggered, this, [this]() { killTreeCurrent(); });
 
-    const bool paused = (pi.state == 'T' || pi.state == 't');
-    connect(menu.addAction(paused ? ic("media-playback-start") : ic("media-playback-pause"),
-                           paused ? i18n("Retomar (CONT)") : i18n("Suspender (STOP)")),
-            &QAction::triggered, this, [this, paused]() { signalCurrent(paused ? SIGCONT : SIGSTOP); });
+    bool allPaused = true;
+    for (const ProcInfo &p : sel)
+        if (p.state != 'T' && p.state != 't') { allPaused = false; break; }
+    connect(menu.addAction(allPaused ? ic("media-playback-start") : ic("media-playback-pause"),
+                           allPaused ? i18n("Retomar (CONT)") : i18n("Suspender (STOP)")),
+            &QAction::triggered, this, [this, allPaused]() { signalCurrent(allPaused ? SIGCONT : SIGSTOP); });
     {
-        const bool blocked = QFile::exists(QStringLiteral("/run/procforge/%1.netblock").arg(pi.pid));
-        connect(menu.addAction(blocked ? ic("network-connect") : ic("network-disconnect"),
-                               blocked ? i18n("Restabelecer rede") : i18n("Cortar rede (sem internet)")),
-                &QAction::triggered, this, [this, blocked]() { netBlockCurrent(!blocked); });
+        bool anyBlocked = false;
+        for (const ProcInfo &p : sel)
+            if (QFile::exists(QStringLiteral("/run/procforge/%1.netblock").arg(p.pid))) { anyBlocked = true; break; }
+        connect(menu.addAction(anyBlocked ? ic("network-connect") : ic("network-disconnect"),
+                               anyBlocked ? i18n("Restabelecer rede") : i18n("Cortar rede (sem internet)")),
+                &QAction::triggered, this, [this, anyBlocked]() { netBlockCurrent(!anyBlocked); });
     }
 
     menu.addSeparator();
@@ -1114,8 +1163,8 @@ bool MainWindow::confirmSignal(const ProcInfo &pi, int sig)
     if (pi.ppid == 0 || pi.pid == 1 || pi.kernel)
         extra = QStringLiteral("\n\n") + i18n("ATENÇÃO: é um processo do sistema; encerrá-lo pode travar ou reiniciar a máquina.");
     const QString text = sig == SIGKILL
-        ? i18n("Matar %1 (PID %2) com SIGKILL? O processo não terá chance de salvar nada.", pi.name, pi.pid)
-        : i18n("Terminar %1 (PID %2)?", pi.name, pi.pid);
+        ? i18n("Matar %1 (PID %2) com SIGKILL? O processo não terá chance de salvar nada.", pi.name, QString::number(pi.pid))
+        : i18n("Terminar %1 (PID %2)?", pi.name, QString::number(pi.pid));
     // Processos do sistema sempre perguntam; os demais respeitam "não perguntar de novo".
     return KMessageBox::warningContinueCancel(
                this, text + extra, i18n("Terminar processo"),
@@ -1126,9 +1175,26 @@ bool MainWindow::confirmSignal(const ProcInfo &pi, int sig)
 
 void MainWindow::signalCurrent(int sig)
 {
-    ProcInfo pi;
-    if (!currentInfo(pi))
+    const QList<ProcInfo> sel = selectedInfos();
+    if (sel.isEmpty())
         return;
+    if (sel.size() > 1) {
+        const QString lbl = i18n("%1 processos", sel.size());
+        if (sig == SIGTERM || sig == SIGKILL) {
+            closeTargets(lbl, sel, sig == SIGKILL);
+            return;
+        }
+        if (sig == SIGSTOP || sig == SIGCONT) {
+            pauseToggleTargets(lbl, sel, sig == SIGSTOP);
+            return;
+        }
+        auto rescan = [this]() { QMetaObject::invokeMethod(m_collector, "scanOnce", Qt::QueuedConnection); };
+        for (const ProcInfo &p : sel)
+            actions::sendSignal(p.pid, p.starttime, sig);
+        rescan();
+        return;
+    }
+    const ProcInfo pi = sel.first();
     if (!confirmSignal(pi, sig))
         return;
     auto rescan = [this]() { QMetaObject::invokeMethod(m_collector, "scanOnce", Qt::QueuedConnection); };
@@ -1245,17 +1311,11 @@ void MainWindow::affinityCurrent()
 
 void MainWindow::setNiceCurrent(int nice)
 {
-    ProcInfo pi;
-    if (!currentInfo(pi))
+    const QList<ProcInfo> sel = selectedInfos();
+    if (sel.isEmpty())
         return;
-    const QString name = pi.name;
-    actions::Result r = actions::renice(pi.pid, nice);
-    if (r.ok) { statusBar()->showMessage(i18n("Prioridade de %1: nice %2.", name, nice), 3000); return; }
-    if (!r.needsPrivilege()) { KMessageBox::error(this, r.error); return; }
-    helper::reniceAsync(pi.pid, pi.starttime, nice, this, [this, name, nice](actions::Result hr) {
-        if (!hr.ok) KMessageBox::error(this, hr.error);
-        else statusBar()->showMessage(i18n("Prioridade de %1: nice %2.", name, nice), 3000);
-    });
+    const QString lbl = sel.size() == 1 ? sel.first().name : i18n("%1 processos", sel.size());
+    setPriorityTargets(lbl, sel, nice);
 }
 
 void MainWindow::goToParentCurrent()
@@ -1604,101 +1664,254 @@ void MainWindow::injectCurrent()
     }
 }
 
-void MainWindow::cgroupLimitCurrent()
+namespace {
+
+// Lê limites de cgroup já ativos (se o processo estiver num leaf procforge) para pré-preencher o diálogo.
+struct ActiveCgroupLimits {
+    bool hasLeaf = false;
+    bool hasAnyLimit = false;
+    int  cpuPercent = 0;
+    int  memMb = 0;
+    int  pidsMax = 0;
+    int  ioMbSec = 0;
+};
+
+ActiveCgroupLimits readActiveCgroupLimits(const QList<ProcInfo> &targets)
 {
-    ProcInfo pi;
-    if (currentInfo(pi))
-        cgroupLimitProc(pi);
+    ActiveCgroupLimits cur;
+    QString leaf;
+    for (const ProcInfo &p : targets) {
+        QFile f(QStringLiteral("/run/procforge/%1").arg(p.pid));
+        if (f.open(QIODevice::ReadOnly)) {
+            const QString cand = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')).value(0).trimmed();
+            if (!cand.isEmpty() && QFile::exists(cand + QStringLiteral("/cgroup.procs"))) {
+                leaf = cand;
+                break;
+            }
+        }
+    }
+    if (leaf.isEmpty())
+        return cur;
+    cur.hasLeaf = true;
+
+    auto readStr = [](const QString &path) {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
+    };
+    const QString cpuRaw = readStr(leaf + QStringLiteral("/cpu.max"));
+    if (!cpuRaw.isEmpty()) {
+        const QStringList parts = cpuRaw.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        if (parts.size() >= 2 && parts.at(0) != QLatin1String("max")) {
+            const qint64 quota = parts.at(0).toLongLong();
+            const qint64 period = parts.at(1).toLongLong();
+            if (quota > 0 && period > 0) {
+                cur.cpuPercent = int((quota * 100 + period / 2) / period);
+                cur.hasAnyLimit = true;
+            }
+        }
+    }
+    const QString memRaw = readStr(leaf + QStringLiteral("/memory.max"));
+    if (!memRaw.isEmpty() && memRaw != QLatin1String("max")) {
+        const quint64 bytes = memRaw.toULongLong();
+        if (bytes > 0) {
+            cur.memMb = int(qMin<quint64>(1024ull * 1024ull, bytes / (1024ull * 1024ull)));
+            cur.hasAnyLimit = true;
+        }
+    }
+    const QString pidsRaw = readStr(leaf + QStringLiteral("/pids.max"));
+    if (!pidsRaw.isEmpty() && pidsRaw != QLatin1String("max")) {
+        const int v = pidsRaw.toInt();
+        if (v > 0) {
+            cur.pidsMax = v;
+            cur.hasAnyLimit = true;
+        }
+    }
+    const QString ioRaw = readStr(leaf + QStringLiteral("/io.max"));
+    for (const QString &line : ioRaw.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        for (const QString &tok : line.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+            if (tok.startsWith(QLatin1String("rbps=")) || tok.startsWith(QLatin1String("wbps="))) {
+                const QString val = tok.mid(5);
+                if (val != QLatin1String("max")) {
+                    const quint64 bps = val.toULongLong();
+                    if (bps > 0) {
+                        cur.ioMbSec = int(qMax<quint64>(1, bps / 1000000ull));
+                        cur.hasAnyLimit = true;
+                    }
+                }
+            }
+        }
+    }
+    return cur;
 }
 
-void MainWindow::cgroupLimitProc(const ProcInfo &pi)
+} // namespace
+
+void MainWindow::cgroupLimitCurrent()
 {
-    if (pi.pid <= 0)
+    const QList<ProcInfo> sel = selectedInfos();
+    if (sel.isEmpty())
+        return;
+    const QString lbl = sel.size() == 1 ? sel.first().name : i18n("%1 processos", sel.size());
+    cgroupLimitTargets(lbl, sel);
+}
+
+void MainWindow::cgroupLimitTargets(const QString &label, const QList<ProcInfo> &targets)
+{
+    if (targets.isEmpty())
         return;
 
-    QDialog dlg(this);
-    dlg.setWindowTitle(i18n("Limitar recursos — %1 (PID %2)", pi.name, pi.pid));
-    auto *form = new QFormLayout(&dlg);
+    const ActiveCgroupLimits active = readActiveCgroupLimits(targets);
 
+    QDialog dlg(this);
+    dlg.setWindowTitle(targets.size() == 1
+        ? i18n("Limitar recursos — %1 (PID %2)", label, QString::number(targets.first().pid))
+        : i18n("Limitar recursos — %1 (%2 processos)", label, targets.size()));
+    auto *outer = new QVBoxLayout(&dlg);
+
+    if (active.hasAnyLimit) {
+        auto *info = new QLabel(i18n("<b>Limites ativos detectados</b> — os campos abaixo mostram a configuração atual."), &dlg);
+        info->setWordWrap(true);
+        outer->addWidget(info);
+    }
+
+    // Presets opcionais de 1 clique (apenas preenchem os campos abaixo; nenhum campo técnico é removido).
+    auto *presetsRow = new QHBoxLayout;
+    presetsRow->addWidget(new QLabel(i18n("Atalhos:"), &dlg));
+    auto *bCpu25 = new QPushButton(i18n("25% CPU"), &dlg);
+    auto *bCpu50 = new QPushButton(i18n("50% CPU"), &dlg);
+    auto *bRam2  = new QPushButton(i18n("RAM 2 GiB"), &dlg);
+    auto *bRam4  = new QPushButton(i18n("RAM 4 GiB"), &dlg);
+    auto *bClear = new QPushButton(i18n("Zerar"), &dlg);
+    for (QPushButton *b : {bCpu25, bCpu50, bRam2, bRam4, bClear}) {
+        b->setAutoDefault(false);
+        presetsRow->addWidget(b);
+    }
+    presetsRow->addStretch();
+    outer->addLayout(presetsRow);
+
+    auto *form = new QFormLayout;
     const int ncpu = int(actions::onlineCpus().size());
     auto *cpu = new QSpinBox(&dlg);
     cpu->setRange(0, ncpu * 100);
-    cpu->setValue(50);
+    cpu->setValue(active.hasAnyLimit ? active.cpuPercent : 50);
     cpu->setSuffix(i18n(" % de um núcleo (0 = sem limite)"));
     form->addRow(i18n("CPU:"), cpu);
 
     auto *mem = new QSpinBox(&dlg);
     mem->setRange(0, 1024 * 1024);
-    mem->setValue(0);
+    mem->setValue(active.hasAnyLimit ? active.memMb : 0);
     mem->setSuffix(i18n(" MB (0 = sem limite)"));
     form->addRow(i18n("Memória máx.:"), mem);
 
     auto *pids = new QSpinBox(&dlg);
     pids->setRange(0, 100000);
-    pids->setValue(0);
+    pids->setValue(active.hasAnyLimit ? active.pidsMax : 0);
     pids->setSpecialValueText(i18n("sem limite"));
     form->addRow(i18n("Máx. de PIDs:"), pids);
 
     auto *io = new QSpinBox(&dlg);
     io->setRange(0, 100000);
-    io->setValue(0);
+    io->setValue(active.hasAnyLimit ? active.ioMbSec : 0);
     io->setSuffix(i18n(" MB/s (0 = sem limite)"));
     form->addRow(i18n("Máx. I/O de disco:"), io);
+    outer->addLayout(form);
+
+    connect(bCpu25, &QPushButton::clicked, &dlg, [cpu]() { cpu->setValue(25); });
+    connect(bCpu50, &QPushButton::clicked, &dlg, [cpu]() { cpu->setValue(50); });
+    connect(bRam2,  &QPushButton::clicked, &dlg, [mem]() { mem->setValue(2048); });
+    connect(bRam4,  &QPushButton::clicked, &dlg, [mem]() { mem->setValue(4096); });
+    connect(bClear, &QPushButton::clicked, &dlg, [cpu, mem, pids, io]() {
+        cpu->setValue(0); mem->setValue(0); pids->setValue(0); io->setValue(0);
+    });
 
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    bool releaseRequested = false;
+    if (active.hasLeaf) {
+        auto *bRel = bb->addButton(i18n("Remover limites"), QDialogButtonBox::DestructiveRole);
+        connect(bRel, &QPushButton::clicked, &dlg, [&]() { releaseRequested = true; dlg.reject(); });
+    }
     connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    form->addRow(bb);
+    outer->addWidget(bb);
 
-    if (dlg.exec() != QDialog::Accepted)
+    const int res = dlg.exec();
+    if (releaseRequested) {
+        cgroupReleaseTargets(label, targets);
+        return;
+    }
+    if (res != QDialog::Accepted)
         return;
 
     const quint64 memBytes = quint64(mem->value()) * 1024ull * 1024ull;
     const quint64 ioBps    = quint64(io->value()) * 1000000ull;
-    const QString name = pi.name;
-    const int pid = pi.pid;
-    helper::cgroupThrottleAsync(pi.pid, pi.starttime, cpu->value(), memBytes,
-                                quint64(pids->value()), ioBps, this,
-                                [this, name, pid](actions::Result r) {
+    QList<int> pidList;
+    QList<quint64> stList;
+    for (const ProcInfo &p : targets) {
+        pidList.append(p.pid);
+        stList.append(p.starttime);
+    }
+    helper::cgroupThrottlePidsAsync(pidList, stList, cpu->value(), memBytes,
+                                    quint64(pids->value()), ioBps, this,
+                                    [this, label, n = pidList.size()](actions::Result r) {
         if (!r.ok) KMessageBox::error(this, r.error);
-        else statusBar()->showMessage(i18n("Limites aplicados a %1 (PID %2) via cgroup.", name, pid), 4000);
+        else statusBar()->showMessage(
+            n == 1 ? i18n("Limites aplicados a %1 via cgroup.", label)
+                   : i18n("Limites aplicados a %1 (%2 processos) via cgroup.", label, n), 4000);
+        QMetaObject::invokeMethod(m_collector, "scanOnce", Qt::QueuedConnection);
     });
 }
 
 void MainWindow::cgroupReleaseCurrent()
 {
-    ProcInfo pi;
-    if (currentInfo(pi))
-        cgroupReleaseProc(pi);
+    const QList<ProcInfo> sel = selectedInfos();
+    if (sel.isEmpty())
+        return;
+    const QString lbl = sel.size() == 1 ? sel.first().name : i18n("%1 processos", sel.size());
+    cgroupReleaseTargets(lbl, sel);
 }
 
-void MainWindow::cgroupReleaseProc(const ProcInfo &pi)
+void MainWindow::cgroupReleaseTargets(const QString &label, const QList<ProcInfo> &targets)
 {
-    if (pi.pid <= 0)
+    if (targets.isEmpty())
         return;
-    const QString name = pi.name;
-    const int pid = pi.pid;
-    helper::cgroupReleaseAsync(pi.pid, pi.starttime, this, [this, name, pid](actions::Result r) {
+    QList<int> pidList;
+    QList<quint64> stList;
+    for (const ProcInfo &p : targets) {
+        pidList.append(p.pid);
+        stList.append(p.starttime);
+    }
+    helper::cgroupReleasePidsAsync(pidList, stList, this, [this, label](actions::Result r) {
         if (!r.ok) KMessageBox::error(this, r.error);
-        else statusBar()->showMessage(i18n("Limites removidos de %1 (PID %2).", name, pid), 4000);
+        else statusBar()->showMessage(i18n("Limites removidos de %1.", label), 4000);
+        QMetaObject::invokeMethod(m_collector, "scanOnce", Qt::QueuedConnection);
     });
 }
 
 void MainWindow::netBlockCurrent(bool block)
 {
-    ProcInfo pi;
-    if (currentInfo(pi))
-        netBlockProc(pi.name, pi, block);
+    const QList<ProcInfo> sel = selectedInfos();
+    if (sel.isEmpty())
+        return;
+    const QString lbl = sel.size() == 1 ? sel.first().name : i18n("%1 processos", sel.size());
+    netBlockTargets(lbl, sel, block);
 }
 
-void MainWindow::netBlockProc(const QString &label, const ProcInfo &pi, bool block)
+void MainWindow::netBlockTargets(const QString &label, const QList<ProcInfo> &targets, bool block)
 {
-    if (pi.pid <= 0)
+    if (targets.isEmpty())
         return;
-    helper::netBlockAsync(pi.pid, pi.starttime, block, this, [this, label, block](actions::Result r) {
+    QList<int> pidList;
+    QList<quint64> stList;
+    for (const ProcInfo &p : targets) {
+        pidList.append(p.pid);
+        stList.append(p.starttime);
+    }
+    helper::netBlockPidsAsync(pidList, stList, block, this, [this, label, block, n = pidList.size()](actions::Result r) {
         if (!r.ok) { KMessageBox::error(this, r.error); return; }
-        statusBar()->showMessage(block ? i18n("Rede cortada para %1.", label)
-                                       : i18n("Rede restabelecida para %1.", label), 4000);
+        statusBar()->showMessage(block
+            ? (n == 1 ? i18n("Rede cortada para %1.", label)
+                      : i18n("Rede cortada para %1 (%2 processos).", label, n))
+            : i18n("Rede restabelecida para %1.", label), 4000);
         QMetaObject::invokeMethod(m_collector, "scanOnce", Qt::QueuedConnection);
     });
 }

@@ -755,6 +755,240 @@ void Helper::NetBlock(uint pid, qulonglong starttime, bool block)
     audit(QStringLiteral("NetBlock(off)"), pid, QStringLiteral("ok"));
 }
 
+namespace {
+
+// Coleta todos os PIDs que compartilham o mesmo leaf registrado em /run/procforge.
+QList<uint> pidsSharingLeaf(const QString &leaf)
+{
+    QList<uint> out;
+    if (leaf.isEmpty())
+        return out;
+    const QDir d(QStringLiteral("/run/procforge"));
+    for (const QString &name : d.entryList(QDir::Files)) {
+        if (name.endsWith(QLatin1String(".netblock")))
+            continue;
+        bool ok = false;
+        const uint p = name.toUInt(&ok);
+        if (!ok || p <= 1) continue;
+        QFile f(d.filePath(name));
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        const QString l = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')).value(0).trimmed();
+        if (l == leaf)
+            out.append(p);
+    }
+    return out;
+}
+
+// Move uma lista de PIDs validados para um único leaf compartilhado e grava marcadores por PID.
+QString ensureSharedLeaf(const QList<uint> &validPids)
+{
+    if (validPids.isEmpty())
+        return {};
+    ::mkdir("/run/procforge", 0755);
+
+    // Reaproveita leaf existente de qualquer PID do grupo, se já houver.
+    QString leaf;
+    for (uint pid : validPids) {
+        QFile f(QStringLiteral("/run/procforge/%1").arg(pid));
+        if (f.open(QIODevice::ReadOnly)) {
+            const QString cand = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')).value(0).trimmed();
+            if (!cand.isEmpty() && QFile::exists(cand + QStringLiteral("/cgroup.procs"))) {
+                leaf = cand;
+                break;
+            }
+        }
+    }
+    if (leaf.isEmpty()) {
+        leaf = QStringLiteral("/sys/fs/cgroup/procforge_%1").arg(validPids.first());
+        if (::mkdir(leaf.toLocal8Bit().constData(), 0755) != 0 && errno != EEXIST)
+            return {};
+    }
+
+    int moved = 0;
+    for (uint pid : validPids) {
+        const QString marker = QStringLiteral("/run/procforge/%1").arg(pid);
+        QString originAbs;
+        // Preserva a origem gravada anteriormente se o PID já estava num leaf nosso.
+        {
+            QFile mf(marker);
+            if (mf.open(QIODevice::ReadOnly))
+                originAbs = QString::fromUtf8(mf.readAll()).split(QLatin1Char('\n')).value(1).trimmed();
+        }
+        if (originAbs.isEmpty()) {
+            const QString origin = originCgroup(pid);
+            if (!origin.isEmpty())
+                originAbs = QStringLiteral("/sys/fs/cgroup") + origin;
+        }
+        if (echoTo(leaf + QStringLiteral("/cgroup.procs"), QByteArray::number(pid), nullptr)) {
+            echoTo(marker, (leaf + QLatin1Char('\n') + originAbs).toUtf8(), nullptr);
+            ++moved;
+        }
+    }
+    if (moved == 0) {
+        ::rmdir(leaf.toLocal8Bit().constData());
+        return {};
+    }
+    return leaf;
+}
+
+QList<uint> filterValidPids(const QList<uint> &pids, const QStringList &starttimes)
+{
+    QList<uint> out;
+    QSet<uint> seen;
+    for (int i = 0; i < pids.size(); ++i) {
+        const uint pid = pids.at(i);
+        if (pid <= 1 || seen.contains(pid))
+            continue;
+        const qulonglong wantSt = (i < starttimes.size()) ? starttimes.at(i).toULongLong() : 0;
+        procfs::StatFields st;
+        if (!procfs::readStat(static_cast<int>(pid), st))
+            continue;
+        if (wantSt != 0 && st.starttime != wantSt)
+            continue;
+        seen.insert(pid);
+        out.append(pid);
+    }
+    return out;
+}
+
+void releaseSharedLeaf(const QString &leaf, const QList<uint> &pids)
+{
+    QSet<uint> allPids(pids.begin(), pids.end());
+    for (uint p : pidsSharingLeaf(leaf))
+        allPids.insert(p);
+
+    for (uint pid : allPids) {
+        QString originAbs;
+        QFile f(QStringLiteral("/run/procforge/%1").arg(pid));
+        if (f.open(QIODevice::ReadOnly))
+            originAbs = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')).value(1).trimmed();
+        if (!originAbs.isEmpty() && QFile::exists(originAbs + QStringLiteral("/cgroup.procs")))
+            echoTo(originAbs + QStringLiteral("/cgroup.procs"), QByteArray::number(pid), nullptr);
+        ::unlink(QStringLiteral("/run/procforge/%1").arg(pid).toLocal8Bit().constData());
+    }
+    // Se sobrou algum filho nascido dentro do leaf, devolve para a raiz.
+    {
+        QFile lp(leaf + QStringLiteral("/cgroup.procs"));
+        if (lp.open(QIODevice::ReadOnly)) {
+            for (const QByteArray &line : lp.readAll().split('\n')) {
+                const QByteArray p = line.trimmed();
+                if (!p.isEmpty())
+                    echoTo(QStringLiteral("/sys/fs/cgroup/cgroup.procs"), p, nullptr);
+            }
+        }
+    }
+    for (int i = 0; i < 50; ++i) {
+        if (::rmdir(leaf.toLocal8Bit().constData()) == 0 || errno == ENOENT)
+            break;
+        ::usleep(40000);
+    }
+}
+
+} // namespace
+
+void Helper::CgroupThrottlePids(const QList<uint> &pids, const QStringList &starttimes,
+                                int cpuPercent, qulonglong memMaxBytes,
+                                qulonglong pidsMax, qulonglong ioMaxBps)
+{
+    if (!authorize(QStringLiteral("org.procforge.cgroup.move"))) return;
+    const QList<uint> valid = filterValidPids(pids, starttimes);
+    if (valid.isEmpty()) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("Nenhum processo válido restante para limitar."));
+        return;
+    }
+    const QString leaf = ensureSharedLeaf(valid);
+    if (leaf.isEmpty()) {
+        sendErrorReply(QDBusError::Failed, QStringLiteral("Não consegui isolar os processos num cgroup."));
+        return;
+    }
+    applyCgroupLimits(leaf, cpuPercent, memMaxBytes, pidsMax, ioMaxBps);
+    audit(QStringLiteral("CgroupThrottlePids(n=%1 cpu=%2%% mem=%3 pids=%4 io=%5)")
+              .arg(valid.size()).arg(cpuPercent).arg(memMaxBytes).arg(pidsMax).arg(ioMaxBps),
+          valid.first(), QStringLiteral("ok"));
+}
+
+void Helper::CgroupReleasePids(const QList<uint> &pids, const QStringList &starttimes)
+{
+    if (!authorize(QStringLiteral("org.procforge.cgroup.move"))) return;
+    Q_UNUSED(starttimes);
+    QSet<QString> leaves;
+    for (uint pid : pids) {
+        QFile f(QStringLiteral("/run/procforge/%1").arg(pid));
+        if (f.open(QIODevice::ReadOnly)) {
+            const QString leaf = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')).value(0).trimmed();
+            if (!leaf.isEmpty()) leaves.insert(leaf);
+        }
+    }
+    for (const QString &leaf : leaves) {
+        bool anyBlocked = false;
+        for (uint p : pidsSharingLeaf(leaf))
+            if (QFile::exists(QStringLiteral("/run/procforge/%1.netblock").arg(p)))
+                anyBlocked = true;
+        if (anyBlocked) {
+            applyCgroupLimits(leaf, 0, 0, 0, 0);
+        } else {
+            releaseSharedLeaf(leaf, pids);
+        }
+    }
+    audit(QStringLiteral("CgroupReleasePids(n=%1)").arg(pids.size()),
+          pids.isEmpty() ? 0 : pids.first(), QStringLiteral("ok"));
+}
+
+void Helper::NetBlockPids(const QList<uint> &pids, const QStringList &starttimes, bool block)
+{
+    if (!authorize(QStringLiteral("org.procforge.net.block"))) return;
+
+    if (block) {
+        if (QStandardPaths::findExecutable(QStringLiteral("iptables")).isEmpty()) {
+            sendErrorReply(QDBusError::Failed,
+                           QStringLiteral("iptables não encontrado (instale o pacote iptables)."));
+            return;
+        }
+        const QList<uint> valid = filterValidPids(pids, starttimes);
+        if (valid.isEmpty()) {
+            sendErrorReply(QDBusError::Failed, QStringLiteral("Nenhum processo válido restante para bloquear."));
+            return;
+        }
+        const QString leaf = ensureSharedLeaf(valid);
+        if (leaf.isEmpty()) {
+            sendErrorReply(QDBusError::Failed, QStringLiteral("Não consegui isolar os processos num cgroup."));
+            return;
+        }
+        const QString rel = relCgroupPath(leaf);
+        for (const char *chain : {"OUTPUT", "INPUT"}) {
+            fwRule("-D", chain, rel);
+            fwRule("-I", chain, rel);
+        }
+        for (uint pid : valid)
+            echoTo(QStringLiteral("/run/procforge/%1.netblock").arg(pid), QByteArray("1"), nullptr);
+        audit(QStringLiteral("NetBlockPids(on,n=%1)").arg(valid.size()), valid.first(), QStringLiteral("ok"));
+        return;
+    }
+
+    QSet<QString> leaves;
+    for (uint pid : pids) {
+        QFile f(QStringLiteral("/run/procforge/%1").arg(pid));
+        QString leaf;
+        if (f.open(QIODevice::ReadOnly))
+            leaf = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n')).value(0).trimmed();
+        if (leaf.isEmpty())
+            leaf = QStringLiteral("/sys/fs/cgroup/procforge_%1").arg(pid);
+        leaves.insert(leaf);
+        ::unlink(QStringLiteral("/run/procforge/%1.netblock").arg(pid).toLocal8Bit().constData());
+    }
+    for (const QString &leaf : leaves) {
+        const QString rel = relCgroupPath(leaf);
+        for (const char *chain : {"OUTPUT", "INPUT"})
+            fwRule("-D", chain, rel);
+        for (uint p : pidsSharingLeaf(leaf))
+            ::unlink(QStringLiteral("/run/procforge/%1.netblock").arg(p).toLocal8Bit().constData());
+        if (!leafHasActiveLimits(leaf))
+            releaseSharedLeaf(leaf, pids);
+    }
+    audit(QStringLiteral("NetBlockPids(off,n=%1)").arg(pids.size()),
+          pids.isEmpty() ? 0 : pids.first(), QStringLiteral("ok"));
+}
+
 void Helper::SetScheduler(uint pid, qulonglong starttime, int policy, int rtPriority)
 {
     if (!authorize(QStringLiteral("org.procforge.sched.realtime"))) return;

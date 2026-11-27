@@ -1,3 +1,23 @@
+procforge (0.7.0-1) unstable; urgency=medium
+
+  * Corrigido: janela de Propriedades ficava enorme em largura para processos
+    com linha de comando ou capabilities longas; adicionada rolagem, campos
+    compactos com quebra de linha, cache de capsh e filtros nas abas Ambiente,
+    Handles e Memoria.
+  * Novos metodos multi-PID no helper (NetBlockPids, CgroupThrottlePids,
+    CgroupReleasePids) para cortar rede e limitar recursos de aplicativos
+    multiprocesso inteiros com um unico dialogo do polkit.
+  * Dialogo de cgroup agora le limites ativos, traz atalhos rapidos opcionais
+    mantendo todos os campos tecnicos e botao direto para remover limites.
+  * Selecao multipla nas abas Aplicativos e Processos, mesclagem de launchers
+    e scopes do mesmo app, aba Rede com nome/icone do app, portas conhecidas
+    e cortar rede, aba Servicos com cores/tooltips e barras de saude na barra
+    de status.
+  * Corrigidos: caixa vazia de bloqueados na aba Rede, centralizacao do
+    SysInfoWindow, formatacao de PIDs e URLs Kxinha/ProcForge.
+
+ -- Gabriel (kxinha) <gabriel17166@gmail.com>  Fri, 27 Nov 2026 17:00:00 -0300
+
 procforge (0.6.0-1) unstable; urgency=medium
 
   * Interface humanizada com nova aba principal Aplicativos: agrupa programas

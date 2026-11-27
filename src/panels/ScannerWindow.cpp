@@ -55,7 +55,7 @@ bool modeNeedsValue(RefineMode m)
 ScannerWindow::ScannerWindow(int pid, quint64 starttime, const QString &name, QWidget *parent)
     : QWidget(parent), m_pid(pid), m_starttime(starttime), m_name(name), m_scanner(pid)
 {
-    setWindowTitle(i18n("Scanner de memória — %1 (PID %2)", name, pid));
+    setWindowTitle(i18n("Scanner de memória — %1 (PID %2)", name, QString::number(pid)));
     setWindowFlag(Qt::Window, true);
     resize(720, 560);
 

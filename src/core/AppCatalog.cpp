@@ -461,7 +461,9 @@ const DesktopApp *resolveDesktop(const QString &candidate)
 // Identidade calculada para um único processo antes da herança na árvore.
 struct Match {
     bool     matched = false;
-    bool     strongApp = false; // tem certeza que é um app interativo
+    bool     strongApp = false;      // tem certeza que é um app interativo
+    bool     matchedDesktop = false; // casou com uma entrada .desktop real
+    bool     isWineApp = false;      // executável .exe (não mesclar no Steam pai)
     QString  key;
     QString  displayName;
     QString  subtitle;
@@ -511,6 +513,7 @@ Match matchSelf(const ProcInfo &p, quint32 myUid)
             if (!d->noDisplay) {
                 m.matched = true;
                 m.strongApp = true;
+                m.matchedDesktop = true;
                 m.category = Category::Application;
                 m.key = QStringLiteral("app:") + d->id.toLower();
                 m.displayName = d->name;
@@ -526,6 +529,7 @@ Match matchSelf(const ProcInfo &p, quint32 myUid)
                 if (!d->noDisplay) {
                     m.matched = true;
                     m.strongApp = true;
+                    m.matchedDesktop = true;
                     m.category = Category::Application;
                     m.key = QStringLiteral("app:") + d->id.toLower();
                     m.displayName = d->name;
@@ -552,6 +556,7 @@ Match matchSelf(const ProcInfo &p, quint32 myUid)
     if (!wineApp.isEmpty()) {
         m.matched = true;
         m.strongApp = true;
+        m.isWineApp = true;
         m.category = Category::Application;
         m.key = QStringLiteral("wine:") + wineApp.toLower();
         m.displayName = wineApp;
@@ -580,6 +585,7 @@ Match matchSelf(const ProcInfo &p, quint32 myUid)
         if (d && !d->noDisplay && !d->terminal) {
             m.matched = true;
             m.strongApp = true;
+            m.matchedDesktop = true;
             m.category = Category::Application;
             m.key = QStringLiteral("app:") + d->id.toLower();
             m.displayName = d->name;
@@ -602,6 +608,7 @@ Match matchSelf(const ProcInfo &p, quint32 myUid)
                 if (const DesktopApp *d = resolveDesktop(rest); d && !d->noDisplay) {
                     m.matched = true;
                     m.strongApp = true;
+                    m.matchedDesktop = true;
                     m.category = Category::Application;
                     m.key = QStringLiteral("app:") + d->id.toLower();
                     m.displayName = d->name;
@@ -801,6 +808,30 @@ QIcon iconForGroup(const AppGroup &g)
     return QIcon::fromTheme(QStringLiteral("application-x-executable"));
 }
 
+QString friendlyNameForProc(const ProcInfo &p, QIcon *iconOut)
+{
+    ensureDesktopCatalog();
+    const QString cgAppId = extractCgroupAppId(p.cgroup);
+    const DesktopApp *d = !cgAppId.isEmpty() ? resolveDesktop(cgAppId) : nullptr;
+    if (!d)
+        d = resolveDesktop(canonicalBinary(p).toLower());
+    if (!d)
+        d = resolveDesktop(p.name.toLower());
+
+    if (d && !d->name.isEmpty()) {
+        if (iconOut) {
+            AppGroup tmp;
+            tmp.iconName = d->iconName;
+            tmp.members = {p};
+            *iconOut = iconForGroup(tmp);
+        }
+        return d->name;
+    }
+    if (iconOut)
+        *iconOut = proc_icons::iconFor(p);
+    return p.name;
+}
+
 void scanProcforgeMarkers(QSet<int> *netBlockedPids, QSet<int> *limitedPids)
 {
     if (netBlockedPids) netBlockedPids->clear();
@@ -845,14 +876,15 @@ QList<AppGroup> groupSnapshot(const QList<ProcInfo> &procs,
 
     // 2) Herança na árvore: subprocessos sem identidade própria herdam do ancestral
     //    mais próximo (respeitando limite de profundidade contra ciclos).
+    //    Também mescla filhos em app.slice sem .desktop próprio no app pai (ex.: launcher
+    //    .service que cria um .scope filho como Golivebypass / Golive gui).
     QHash<int, Match> resolved;
     resolved.reserve(procs.size());
     for (const ProcInfo &p : procs) {
         Match m = direct.value(p.pid);
-        // Subprocessos auxiliares (ex.: chrome --type=renderer) sempre herdam do pai
-        // se o pai já for um aplicativo forte.
         const bool helperChild = isSubprocessHelper(p);
-        if (!m.matched || helperChild) {
+        const bool weakScopeChild = m.matched && m.strongApp && !m.matchedDesktop && !m.isWineApp;
+        if (!m.matched || helperChild || weakScopeChild) {
             int cur = p.ppid;
             for (int depth = 0; depth < 32 && cur > 1; ++depth) {
                 const ProcInfo *parentProc = byPid.value(cur, nullptr);
@@ -860,12 +892,13 @@ QList<AppGroup> groupSnapshot(const QList<ProcInfo> &procs,
                     break;
                 const Match pm = direct.value(cur);
                 if (pm.matched && pm.strongApp) {
-                    m = pm;
-                    break;
+                    if (!weakScopeChild || pm.key != m.key) {
+                        m = pm;
+                        break;
+                    }
                 }
                 if (!m.matched && pm.matched && pm.category == Category::Background) {
                     m = pm;
-                    // Continua subindo para ver se existe um Application acima
                 }
                 cur = parentProc->ppid;
             }
@@ -879,6 +912,35 @@ QList<AppGroup> groupSnapshot(const QList<ProcInfo> &procs,
             m.subtitle = i18n("Segundo plano");
         }
         resolved.insert(p.pid, m);
+    }
+
+    // 2b) Mescla grupos Application sem .desktop distinto que moram no MESMO diretório
+    //     privado de executável (ex.: /opt/app/... ou /home/.../app/..., fora de /usr/bin).
+    {
+        static const QSet<QString> sharedDirs = {
+            QStringLiteral("/usr/bin"), QStringLiteral("/bin"), QStringLiteral("/usr/sbin"),
+            QStringLiteral("/sbin"), QStringLiteral("/usr/local/bin"), QStringLiteral("/usr/lib"),
+        };
+        QHash<QString, Match> dirOwner;
+        for (const ProcInfo &p : procs) {
+            const Match &m = resolved[p.pid];
+            if (m.category != Category::Application || m.isWineApp || p.exePath.isEmpty())
+                continue;
+            const QString dir = QFileInfo(p.exePath).absolutePath();
+            if (dir.isEmpty() || sharedDirs.contains(dir))
+                continue;
+            auto it = dirOwner.constFind(dir);
+            if (it == dirOwner.constEnd() || (!it->matchedDesktop && m.matchedDesktop))
+                dirOwner.insert(dir, m);
+        }
+        for (const ProcInfo &p : procs) {
+            Match &m = resolved[p.pid];
+            if (m.category != Category::Application || m.matchedDesktop || m.isWineApp || p.exePath.isEmpty())
+                continue;
+            const QString dir = QFileInfo(p.exePath).absolutePath();
+            if (auto it = dirOwner.constFind(dir); it != dirOwner.constEnd() && it->key != m.key)
+                m = *it;
+        }
     }
 
     // 3) Agrega processos por chave de grupo

@@ -21,8 +21,8 @@
 # ============================================================================
 set -euo pipefail
 
-GITHUB_API="${PROCFORGE_RELEASES_API:-https://api.github.com/repos/gabrielmf1998/ProcForge/releases}"
-GITLAB_API="${PROCFORGE_GITLAB_API:-https://gitlab.com/api/v4/projects/gabriel17166%2FProcForge/releases}"
+GITHUB_API="${PROCFORGE_RELEASES_API:-https://api.github.com/repos/Kxinha/ProcForge/releases}"
+GITLAB_API="${PROCFORGE_GITLAB_API:-https://gitlab.com/api/v4/projects/kxinha%2FProcForge/releases}"
 UA="ProcForge-updater"
 
 MODE=update

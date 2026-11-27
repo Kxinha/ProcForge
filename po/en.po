@@ -558,6 +558,9 @@ msgstr "Immediately terminates all processes of this application (SIGKILL, Shift
 msgid "Mais"
 msgstr "More"
 
+msgid "%1 selecionados"
+msgstr "%1 selected"
+
 msgid "CPU %1%"
 msgstr "CPU %1%"
 
@@ -675,6 +678,9 @@ msgstr "Working directory"
 msgid "Raiz (chroot)"
 msgstr "Root (chroot)"
 
+msgid "Cgroup"
+msgstr "Cgroup"
+
 msgid "Linha de comando"
 msgstr "Command line"
 
@@ -744,11 +750,17 @@ msgstr "no"
 msgid "Contexto de segurança"
 msgstr "Security context"
 
+msgid "Filtrar variáveis de ambiente..."
+msgstr "Filter environment variables..."
+
 msgid "Variável"
 msgstr "Variable"
 
 msgid "Sem permissão para ler o ambiente (uid diferente)."
 msgstr "No permission to read the environment (different uid)."
+
+msgid "Filtrar descritores (arquivo, socket, pipe)..."
+msgstr "Filter descriptors (file, socket, pipe)..."
 
 msgid "FD"
 msgstr "FD"
@@ -776,6 +788,9 @@ msgstr "Close descriptor %1 (%2) inside %3? The program may fail when it uses th
 
 msgid "Fechar descritor"
 msgstr "Close descriptor"
+
+msgid "Filtrar regiões ou bibliotecas (.so)..."
+msgstr "Filter regions or libraries (.so)..."
 
 msgid "Base"
 msgstr "Base"
@@ -870,8 +885,8 @@ msgstr "↓ %1/s · ↑ %2/s"
 msgid "<b>Kernel:</b> %1 &nbsp; <b>Sistema:</b> %2<br><b>CPU:</b> %3 (%4 núcleos lógicos) &nbsp; <b>Carga (1/5/15 min):</b> %5 &nbsp; <b>Ligado há:</b> %6 &nbsp; <b>Processos:</b> %7"
 msgstr "<b>Kernel:</b> %1 &nbsp; <b>System:</b> %2<br><b>CPU:</b> %3 (%4 logical cores) &nbsp; <b>Load (1/5/15 min):</b> %5 &nbsp; <b>Uptime:</b> %6 &nbsp; <b>Processes:</b> %7"
 
-msgid "Localizar handles ou DLLs"
-msgstr "Find handles or DLLs"
+msgid "Localizar arquivos abertos / bibliotecas"
+msgstr "Find open files / libraries"
 
 msgid "Nome de arquivo, socket:[inode], .so, caminho..."
 msgstr "File name, socket:[inode], .so, path..."
@@ -984,6 +999,33 @@ msgstr "Copy saved to %1 (%2)."
 msgid "Falha ao salvar a cópia em %1."
 msgstr "Failed to save the copy to %1."
 
+msgid "Em execução normalmente."
+msgstr "Running normally."
+
+msgid "Ativo (executado uma vez e concluído)."
+msgstr "Active (ran once and finished)."
+
+msgid "Falhou ao iniciar ou encerrou com erro (duplo-clique para ver o journal)."
+msgstr "Failed to start or exited with an error (double-click to view journal)."
+
+msgid "Iniciando ou recarregando..."
+msgstr "Starting or reloading..."
+
+msgid "Parado / inativo."
+msgstr "Stopped / inactive."
+
+msgid "Inicialização: inicia automaticamente no boot."
+msgstr "Startup: starts automatically at boot."
+
+msgid "Inicialização: manual (desabilitado no boot)."
+msgstr "Startup: manual (disabled at boot)."
+
+msgid "Inicialização: mascarado (impedido de iniciar)."
+msgstr "Startup: masked (prevented from starting)."
+
+msgid "Inicialização: sob demanda por outro serviço."
+msgstr "Startup: on-demand by another service."
+
 msgid "Não consegui executar %1."
 msgstr "Could not run %1."
 
@@ -1092,6 +1134,12 @@ msgstr "Close this connection (ss -K)"
 msgid "Não consegui montar o filtro da conexão."
 msgstr "Could not build the connection filter."
 
+msgid "Restabelecer rede deste processo"
+msgstr "Restore network for this process"
+
+msgid "Cortar rede deste processo (sem internet)"
+msgstr "Block network for this process (no internet)"
+
 msgid "Matar processo (SIGTERM)"
 msgstr "Kill process (SIGTERM)"
 
@@ -1182,6 +1230,9 @@ msgstr "Privileged helper not installed. Run: ./install-helper.sh"
 msgid "Autorização negada pelo polkit."
 msgstr "Authorization denied by polkit."
 
+msgid "Nenhum processo informado."
+msgstr "No process specified."
+
 msgid "Processos"
 msgstr "Processes"
 
@@ -1224,8 +1275,8 @@ msgstr "Run..."
 msgid "Executar como..."
 msgstr "Run as..."
 
-msgid "Localizar handles ou DLLs..."
-msgstr "Find handles or DLLs..."
+msgid "Localizar arquivos abertos / bibliotecas..."
+msgstr "Find open files / libraries..."
 
 msgid "Informação do sistema..."
 msgstr "System information..."
@@ -1329,6 +1380,9 @@ msgstr "About ProcForge"
 msgid "Principal"
 msgstr "Main"
 
+msgid "Arquivos abertos / libs"
+msgstr "Open files / libs"
+
 msgid "Opções"
 msgstr "Options"
 
@@ -1428,6 +1482,9 @@ msgstr "Theme:"
 msgid "Idioma / Language:"
 msgstr "Language / Idioma:"
 
+msgid "%1 processos selecionados"
+msgstr "%1 selected processes"
+
 msgid "%1 (PID %2, encerrado)"
 msgstr "%1 (PID %2, exited)"
 
@@ -1524,9 +1581,6 @@ msgstr "CPU affinity — %1 (PID %2)"
 msgid "CPUs permitidas"
 msgstr "Allowed CPUs"
 
-msgid "Prioridade de %1: nice %2."
-msgstr "Priority of %1: nice %2."
-
 msgid "Não consegui descobrir o executável de %1 (kernel thread ou sem permissão)."
 msgstr "Could not find the executable of %1 (kernel thread or no permission)."
 
@@ -1587,6 +1641,9 @@ msgstr "%1 paused (%2 process(es))."
 msgid "%1 retomado (%2 processo(s))."
 msgstr "%1 resumed (%2 process(es))."
 
+msgid "Prioridade de %1: nice %2."
+msgstr "Priority of %1: nice %2."
+
 msgid "Escolher biblioteca para injetar"
 msgstr "Choose a library to inject"
 
@@ -1610,6 +1667,30 @@ msgstr "Library injected via helper."
 
 msgid "Limitar recursos — %1 (PID %2)"
 msgstr "Limit resources — %1 (PID %2)"
+
+msgid "Limitar recursos — %1 (%2 processos)"
+msgstr "Limit resources — %1 (%2 processes)"
+
+msgid "<b>Limites ativos detectados</b> — os campos abaixo mostram a configuração atual."
+msgstr "<b>Active limits detected</b> — the fields below show the current settings."
+
+msgid "Atalhos:"
+msgstr "Presets:"
+
+msgid "25% CPU"
+msgstr "25% CPU"
+
+msgid "50% CPU"
+msgstr "50% CPU"
+
+msgid "RAM 2 GiB"
+msgstr "RAM 2 GiB"
+
+msgid "RAM 4 GiB"
+msgstr "RAM 4 GiB"
+
+msgid "Zerar"
+msgstr "Clear"
 
 msgid " % de um núcleo (0 = sem limite)"
 msgstr " % of one core (0 = no limit)"
@@ -1635,14 +1716,23 @@ msgstr " MB/s (0 = no limit)"
 msgid "Máx. I/O de disco:"
 msgstr "Max disk I/O:"
 
-msgid "Limites aplicados a %1 (PID %2) via cgroup."
-msgstr "Limits applied to %1 (PID %2) via cgroup."
+msgid "Remover limites"
+msgstr "Remove limits"
 
-msgid "Limites removidos de %1 (PID %2)."
-msgstr "Limits removed from %1 (PID %2)."
+msgid "Limites aplicados a %1 via cgroup."
+msgstr "Limits applied to %1 via cgroup."
+
+msgid "Limites aplicados a %1 (%2 processos) via cgroup."
+msgstr "Limits applied to %1 (%2 processes) via cgroup."
+
+msgid "Limites removidos de %1."
+msgstr "Limits removed from %1."
 
 msgid "Rede cortada para %1."
 msgstr "Network cut for %1."
+
+msgid "Rede cortada para %1 (%2 processos)."
+msgstr "Network blocked for %1 (%2 processes)."
 
 msgid "Rede restabelecida para %1."
 msgstr "Network restored for %1."

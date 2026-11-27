@@ -66,6 +66,9 @@ QString subProcessRole(const ProcInfo &p, bool isPrimary);
 // Resolve o ícone de um grupo (usa iconName do .desktop ou fallback do processo principal).
 QIcon iconForGroup(const AppGroup &g);
 
+// Resolve nome amigável e ícone (opcional) para um processo avulso (usado na aba Rede, etc.).
+QString friendlyNameForProc(const ProcInfo &p, QIcon *iconOut = nullptr);
+
 // Encontra uma entrada .desktop correspondente a um id ou binário (se existir).
 const DesktopApp *findDesktopApp(const QString &idOrBin);
 

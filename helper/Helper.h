@@ -45,9 +45,15 @@ public Q_SLOTS:
                              int nice, const QList<uint> &affinity);
     void       CgroupThrottle(uint pid, qulonglong starttime, int cpuPercent,
                               qulonglong memMaxBytes, qulonglong pidsMax, qulonglong ioMaxBps);
+    void       CgroupThrottlePids(const QList<uint> &pids, const QStringList &starttimes,
+                                  int cpuPercent, qulonglong memMaxBytes,
+                                  qulonglong pidsMax, qulonglong ioMaxBps);
     void       CgroupRelease(uint pid, qulonglong starttime);
+    void       CgroupReleasePids(const QList<uint> &pids, const QStringList &starttimes);
     // Corta/restaura TODA a rede do processo (iptables+ip6tables por cgroup v2).
     void       NetBlock(uint pid, qulonglong starttime, bool block);
+    // Versão multi-PID: aplica/remove bloqueio para um aplicativo inteiro num único polkit.
+    void       NetBlockPids(const QList<uint> &pids, const QStringList &starttimes, bool block);
     void       SetScheduler(uint pid, qulonglong starttime, int policy, int rtPriority);
     void       SetIoPrio(uint pid, qulonglong starttime, int ioClass, int prio);
     void       SetRlimit(uint pid, qulonglong starttime, int resource,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================================
 # ProcForge — instalador
-#   curl -fsSL https://raw.githubusercontent.com/gabrielmf1998/ProcForge/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Kxinha/ProcForge/main/install.sh | bash
 #
 # Instala as dependências (dnf, pacman ou apt), compila e instala:
 #   - a GUI (procforge) e o atualizador (procforge-update) no seu usuário (~/.local, SEM root)
@@ -12,7 +12,7 @@
 # ============================================================================
 set -euo pipefail
 
-REPO_URL="${PROCFORGE_REPO:-https://github.com/gabrielmf1998/ProcForge.git}"
+REPO_URL="${PROCFORGE_REPO:-https://github.com/Kxinha/ProcForge.git}"
 BRANCH="${PROCFORGE_BRANCH:-main}"
 PREFIX="${HOME}/.local"
 
@@ -36,7 +36,7 @@ if command -v sudo >/dev/null 2>&1; then AS_ROOT=(sudo); elif command -v pkexec 
 if command -v rpm-ostree >/dev/null 2>&1 && [ -e /run/ostree-booted ]; then
     warn "Sistema atômico (rpm-ostree) detectado: Bazzite/Silverblue/Kinoite."
     warn "Compilar da fonte aqui não é o ideal. Baixe o .rpm em:"
-    warn "  https://github.com/gabrielmf1998/ProcForge/releases"
+    warn "  https://github.com/Kxinha/ProcForge/releases"
     warn "e instale com:  rpm-ostree install ./procforge-*.rpm && systemctl reboot"
     die  "instalação por fonte não suportada em atômico."
 fi

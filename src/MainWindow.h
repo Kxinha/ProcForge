@@ -11,6 +11,7 @@ class QThread;
 class QCloseEvent;
 class QPushButton;
 class QCheckBox;
+class QProgressBar;
 class ProcessModel;
 class ProcessFilterProxy;
 class ProcessCollector;
@@ -39,6 +40,7 @@ private Q_SLOTS:
 
 private:
     bool     currentInfo(ProcInfo &out) const;   // processo selecionado (fonte)
+    QList<ProcInfo> selectedInfos() const;       // todos os processos selecionados na aba Processos
     void     signalCurrent(int sig);
     void     killTreeCurrent();
     void     reniceCurrent();
@@ -67,9 +69,9 @@ private:
     void     closeTargets(const QString &label, const QList<ProcInfo> &targets, bool forceKill);
     void     pauseToggleTargets(const QString &label, const QList<ProcInfo> &targets, bool pause);
     void     setPriorityTargets(const QString &label, const QList<ProcInfo> &targets, int nice);
-    void     netBlockProc(const QString &label, const ProcInfo &pi, bool block);
-    void     cgroupLimitProc(const ProcInfo &pi);
-    void     cgroupReleaseProc(const ProcInfo &pi);
+    void     netBlockTargets(const QString &label, const QList<ProcInfo> &targets, bool block);
+    void     cgroupLimitTargets(const QString &label, const QList<ProcInfo> &targets);
+    void     cgroupReleaseTargets(const QString &label, const QList<ProcInfo> &targets);
     void     openLocationProc(const ProcInfo &pi);
     void     propertiesProc(const ProcInfo &pi);
     void     scannerProc(const ProcInfo &pi);
@@ -96,7 +98,9 @@ private:
     QLineEdit           *m_search = nullptr;
     QLabel              *m_countLabel = nullptr;
     QLabel              *m_cpuLabel = nullptr;
+    QProgressBar        *m_cpuBar = nullptr;
     QLabel              *m_memLabel = nullptr;
+    QProgressBar        *m_memBar = nullptr;
     class QMenu         *m_usersMenu = nullptr;
     QPushButton         *m_btnFlat = nullptr;
     QPushButton         *m_btnTree = nullptr;

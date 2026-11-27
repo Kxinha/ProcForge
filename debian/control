@@ -12,7 +12,7 @@ Build-Depends: debhelper-compat (= 13),
                libkf6i18n-dev,
                libkf6widgetsaddons-dev
 Standards-Version: 4.6.2
-Homepage: https://github.com/gabrielmf1998/ProcForge
+Homepage: https://github.com/Kxinha/ProcForge
 Rules-Requires-Root: no
 
 Package: procforge

@@ -6,6 +6,7 @@
 #include "inject/FdInjector.h"
 
 #include <KFormat>
+#include <KGuiItem>
 #include <KLocalizedString>
 #include <KMessageBox>
 
@@ -16,18 +17,23 @@
 #include <QFile>
 #include <QFontDatabase>
 #include <QFormLayout>
+#include <QFrame>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
+#include <QPlainTextEdit>
 #include <QProcess>
 #include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTimer>
-#include <KGuiItem>
-#include <algorithm>
 #include <QVBoxLayout>
+#include <algorithm>
 
 #include <unistd.h>
 
@@ -65,21 +71,73 @@ QString decodeCaps(const QString &hex)
 {
     if (hex.isEmpty() || hex == QLatin1String("0000000000000000"))
         return QStringLiteral("(nenhuma)");
+    static QHash<QString, QString> cache;
+    if (auto it = cache.constFind(hex); it != cache.constEnd())
+        return *it;
     QProcess p;
     p.start(QStringLiteral("capsh"), {QStringLiteral("--decode=0x") + hex});
-    if (!p.waitForFinished(2000))
-        return hex;
-    const QString out = QString::fromUtf8(p.readAllStandardOutput()).trimmed();
-    const int eq = out.indexOf(QLatin1Char('='));
-    return eq >= 0 ? out.mid(eq + 1).trimmed() : hex;
+    QString res = hex;
+    if (p.waitForFinished(2000)) {
+        const QString out = QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+        const int eq = out.indexOf(QLatin1Char('='));
+        res = eq >= 0 ? out.mid(eq + 1).trimmed() : hex;
+    }
+    cache.insert(hex, res);
+    return res;
 }
 
-void addRow(QFormLayout *form, const QString &k, const QString &v)
+// Adiciona linha no formulário SEM nunca explodir a largura mínima da janela
+// (causa anterior das "janelas enormes" em processos com cmdline ou capabilities longas).
+void addRow(QFormLayout *form, const QString &k, const QString &v, bool multiline = false)
 {
-    auto *val = new QLabel(v.isEmpty() ? QStringLiteral("—") : v);
-    val->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    val->setToolTip(v);
-    form->addRow(new QLabel(QStringLiteral("<b>%1</b>").arg(k)), val);
+    const QString text = v.isEmpty() ? QStringLiteral("—") : v;
+    auto *keyLbl = new QLabel(QStringLiteral("<b>%1</b>").arg(k));
+    keyLbl->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+
+    if (multiline || text.size() > 90) {
+        auto *box = new QPlainTextEdit;
+        box->setPlainText(text);
+        box->setReadOnly(true);
+        box->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+        box->setWordWrapMode(QTextOption::WrapAnywhere);
+        box->setMaximumHeight(multiline ? 82 : 62);
+        box->setMinimumHeight(42);
+        box->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        box->setToolTip(text.left(500));
+        form->addRow(keyLbl, box);
+    } else {
+        auto *val = new QLineEdit(text);
+        val->setReadOnly(true);
+        val->setFrame(false);
+        val->setCursorPosition(0);
+        val->setStyleSheet(QStringLiteral("background: transparent;"));
+        val->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        val->setMinimumWidth(0);
+        val->setToolTip(text);
+        form->addRow(keyLbl, val);
+    }
+}
+
+QWidget *wrapInScroll(QWidget *content, QWidget *parent)
+{
+    auto *sa = new QScrollArea(parent);
+    sa->setWidgetResizable(true);
+    sa->setFrameShape(QFrame::NoFrame);
+    sa->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    sa->setWidget(content);
+    return sa;
+}
+
+void filterTable(QTableWidget *tbl, const QString &needle)
+{
+    const QString q = needle.trimmed();
+    for (int r = 0; r < tbl->rowCount(); ++r) {
+        bool match = q.isEmpty();
+        for (int c = 0; !match && c < tbl->columnCount(); ++c)
+            if (auto *it = tbl->item(r, c))
+                match = it->text().contains(q, Qt::CaseInsensitive);
+        tbl->setRowHidden(r, !match);
+    }
 }
 
 // Item que ordena por um número guardado em UserRole (tamanho, endereço).
@@ -97,12 +155,22 @@ public:
 ProcessProperties::ProcessProperties(int pid, quint64 starttime, const QString &name, QWidget *parent)
     : QDialog(parent), m_pid(pid), m_starttime(starttime), m_name(name)
 {
-    setWindowTitle(i18n("Propriedades — %1 (PID %2)", name, pid));
+    const QString pidStr = QString::number(pid);
+    setWindowTitle(i18n("Propriedades — %1 (PID %2)", name, pidStr));
     setAttribute(Qt::WA_DeleteOnClose);
-    resize(720, 620);
+    setMinimumSize(560, 440);
+
+    // Garante tamanho confortável dentro da área útil da tela (nunca gigante).
+    QSize target(760, 620);
+    if (const QScreen *scr = QGuiApplication::primaryScreen()) {
+        const QRect avail = scr->availableGeometry();
+        target.setWidth(qMin(target.width(), qMax(560, avail.width() - 80)));
+        target.setHeight(qMin(target.height(), qMax(440, avail.height() - 100)));
+    }
+    resize(target);
 
     auto *v = new QVBoxLayout(this);
-    m_header = new QLabel(i18n("<b>%1</b> (PID %2)", name, pid), this);
+    m_header = new QLabel(i18n("<b>%1</b> (PID %2)", name.toHtmlEscaped(), pidStr), this);
     v->addWidget(m_header);
 
     auto *tabs = new QTabWidget(this);
@@ -113,7 +181,7 @@ ProcessProperties::ProcessProperties(int pid, quint64 starttime, const QString &
     tabs->addTab(buildEnvironment(), i18n("Ambiente"));
     tabs->addTab(buildHandles(),     i18n("Handles"));
     tabs->addTab(buildMemory(),      i18n("Memória"));
-    v->addWidget(tabs);
+    v->addWidget(tabs, 1);
 
     m_timer = new QTimer(this);
     m_timer->setInterval(1000);
@@ -124,24 +192,20 @@ ProcessProperties::ProcessProperties(int pid, quint64 starttime, const QString &
 
 QWidget *ProcessProperties::buildGeneral()
 {
-    auto *w = new QWidget(this);
+    auto *w = new QWidget;
     auto *form = new QFormLayout(w);
-    static const KFormat fmt;
+    form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+    form->setLabelAlignment(Qt::AlignLeft | Qt::AlignTop);
 
     procfs::StatFields st;
     procfs::readStat(m_pid, st);
     const quint32 uid = procfs::uidOf(m_pid);
 
-    // horário de início: btime (boot) + starttime/HZ
     QString started = QStringLiteral("—");
-    {
-        long btime = 0;
-        for (const QString &line : slurp(QStringLiteral("/proc/stat")).split(QLatin1Char('\n')))
-            if (line.startsWith(QLatin1String("btime "))) { btime = line.mid(6).toLong(); break; }
-        if (btime && procfs::clockTicksPerSec() > 0) {
-            const qint64 secs = btime + qint64(m_starttime) / procfs::clockTicksPerSec();
-            started = QDateTime::fromSecsSinceEpoch(secs).toString(Qt::TextDate);
-        }
+    const qint64 btime = procfs::bootTimeSecs();
+    if (btime > 0 && procfs::clockTicksPerSec() > 0) {
+        const qint64 secs = btime + qint64(m_starttime) / procfs::clockTicksPerSec();
+        started = QDateTime::fromSecsSinceEpoch(secs).toString(Qt::TextDate);
     }
     QStringList aff;
     for (int c : actions::getAffinity(m_pid)) aff << QString::number(c);
@@ -155,13 +219,14 @@ QWidget *ProcessProperties::buildGeneral()
     addRow(form, i18n("Executável"), readLinkOf(m_pid, "exe"));
     addRow(form, i18n("Diretório de trabalho"), readLinkOf(m_pid, "cwd"));
     addRow(form, i18n("Raiz (chroot)"), readLinkOf(m_pid, "root"));
-    addRow(form, i18n("Linha de comando"), procfs::cmdlineOf(m_pid));
+    addRow(form, i18n("Cgroup"), procfs::cgroupOf(m_pid));
+    addRow(form, i18n("Linha de comando"), procfs::cmdlineOf(m_pid), true);
     addRow(form, i18n("Threads"), QString::number(st.threads));
     bool ok = false;
     const int nice = actions::getNice(m_pid, &ok);
     addRow(form, i18n("Nice"), ok ? QString::number(nice) : QStringLiteral("—"));
     addRow(form, i18n("Afinidade de CPU"), aff.join(QStringLiteral(", ")));
-    return w;
+    return wrapInScroll(w, this);
 }
 
 QWidget *ProcessProperties::buildStatistics()
@@ -173,6 +238,7 @@ QWidget *ProcessProperties::buildStatistics()
     m_stats->verticalHeader()->setVisible(false);
     m_stats->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_stats->horizontalHeader()->setStretchLastSection(true);
+    m_stats->setColumnWidth(0, 260);
     l->addWidget(m_stats);
     return w;
 }
@@ -210,8 +276,10 @@ QWidget *ProcessProperties::buildThreads()
 
 QWidget *ProcessProperties::buildToken()
 {
-    auto *w = new QWidget(this);
+    auto *w = new QWidget;
     auto *form = new QFormLayout(w);
+    form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
+    form->setLabelAlignment(Qt::AlignLeft | Qt::AlignTop);
     const auto s = statusMap(m_pid);
 
     const QStringList uid = s.value(QStringLiteral("Uid")).split(QLatin1Char('\t'), Qt::SkipEmptyParts);
@@ -234,20 +302,28 @@ QWidget *ProcessProperties::buildToken()
     addRow(form, i18n("NoNewPrivs"), s.value(QStringLiteral("NoNewPrivs")) == QLatin1String("1") ? i18n("sim") : i18n("não"));
     addRow(form, i18n("Contexto de segurança"),
            slurp(QStringLiteral("/proc/%1/attr/current").arg(m_pid)).trimmed());
-    return w;
+    return wrapInScroll(w, this);
 }
 
 QWidget *ProcessProperties::buildEnvironment()
 {
     auto *w = new QWidget(this);
     auto *l = new QVBoxLayout(w);
+    auto *flt = new QLineEdit(w);
+    flt->setPlaceholderText(i18n("Filtrar variáveis de ambiente..."));
+    flt->setClearButtonEnabled(true);
+    l->addWidget(flt);
+
     auto *tbl = new QTableWidget(0, 2, w);
     tbl->setHorizontalHeaderLabels({i18n("Variável"), i18n("Valor")});
     tbl->verticalHeader()->setVisible(false);
     tbl->setEditTriggers(QAbstractItemView::NoEditTriggers);
     tbl->horizontalHeader()->setStretchLastSection(true);
     tbl->setSortingEnabled(true);
-    l->addWidget(tbl);
+    tbl->setColumnWidth(0, 200);
+    l->addWidget(tbl, 1);
+
+    connect(flt, &QLineEdit::textChanged, tbl, [tbl](const QString &q) { filterTable(tbl, q); });
 
     QFile f(QStringLiteral("/proc/%1/environ").arg(m_pid));
     if (f.open(QIODevice::ReadOnly)) {
@@ -272,6 +348,11 @@ QWidget *ProcessProperties::buildHandles()
 {
     auto *w = new QWidget(this);
     auto *l = new QVBoxLayout(w);
+    auto *flt = new QLineEdit(w);
+    flt->setPlaceholderText(i18n("Filtrar descritores (arquivo, socket, pipe)..."));
+    flt->setClearButtonEnabled(true);
+    l->addWidget(flt);
+
     m_handles = new QTableWidget(0, 4, w);
     m_handles->setHorizontalHeaderLabels({i18n("FD"), i18n("Tipo"), i18n("Alvo"), i18n("Flags")});
     m_handles->verticalHeader()->setVisible(false);
@@ -279,14 +360,23 @@ QWidget *ProcessProperties::buildHandles()
     m_handles->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_handles->setSortingEnabled(true);
     m_handles->horizontalHeader()->setStretchLastSection(true);
-    l->addWidget(m_handles);
+    m_handles->setColumnWidth(0, 56);
+    m_handles->setColumnWidth(1, 90);
+    m_handles->setColumnWidth(2, 340);
+    l->addWidget(m_handles, 1);
+
+    connect(flt, &QLineEdit::textChanged, this, [this](const QString &q) { filterTable(m_handles, q); });
+
     auto *h = new QHBoxLayout;
     auto *bR = new QPushButton(i18n("Atualizar"), w);
     auto *bC = new QPushButton(i18n("Fechar no dono"), w);
     h->addWidget(bR); h->addWidget(bC); h->addStretch();
     l->addLayout(h);
-    connect(bR, &QPushButton::clicked, this, &ProcessProperties::reloadHandles);
-    connect(bC, &QPushButton::clicked, this, [this]() {
+    connect(bR, &QPushButton::clicked, this, [this, flt]() {
+        reloadHandles();
+        filterTable(m_handles, flt->text());
+    });
+    connect(bC, &QPushButton::clicked, this, [this, flt]() {
         const int r = m_handles->currentRow();
         if (r < 0 || !m_handles->item(r, 0)) return;
         const int fd = m_handles->item(r, 0)->text().toInt();
@@ -301,6 +391,7 @@ QWidget *ProcessProperties::buildHandles()
         const inject::Result res = inject::closeForeignFd(m_pid, fd);
         if (!res.ok) KMessageBox::error(this, res.error);
         reloadHandles();
+        filterTable(m_handles, flt->text());
     });
     reloadHandles();
     return w;
@@ -310,16 +401,30 @@ QWidget *ProcessProperties::buildMemory()
 {
     auto *w = new QWidget(this);
     auto *l = new QVBoxLayout(w);
+    auto *flt = new QLineEdit(w);
+    flt->setPlaceholderText(i18n("Filtrar regiões ou bibliotecas (.so)..."));
+    flt->setClearButtonEnabled(true);
+    l->addWidget(flt);
+
     m_maps = new QTableWidget(0, 4, w);
     m_maps->setHorizontalHeaderLabels({i18n("Base"), i18n("Perms"), i18n("Tamanho"), i18n("Arquivo")});
     m_maps->verticalHeader()->setVisible(false);
     m_maps->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_maps->setSortingEnabled(true);
     m_maps->horizontalHeader()->setStretchLastSection(true);
-    l->addWidget(m_maps);
+    m_maps->setColumnWidth(0, 140);
+    m_maps->setColumnWidth(1, 60);
+    m_maps->setColumnWidth(2, 90);
+    l->addWidget(m_maps, 1);
+
+    connect(flt, &QLineEdit::textChanged, this, [this](const QString &q) { filterTable(m_maps, q); });
+
     auto *bR = new QPushButton(i18n("Atualizar"), w);
     l->addWidget(bR, 0, Qt::AlignLeft);
-    connect(bR, &QPushButton::clicked, this, &ProcessProperties::reloadMemory);
+    connect(bR, &QPushButton::clicked, this, [this, flt]() {
+        reloadMemory();
+        filterTable(m_maps, flt->text());
+    });
     reloadMemory();
     return w;
 }
@@ -374,9 +479,10 @@ void ProcessProperties::refreshLive()
         // Processo saiu (ou o PID foi reusado): congela a janela com os últimos dados.
         m_ended = true;
         m_timer->stop();
-        setWindowTitle(i18n("Propriedades — %1 (PID %2, encerrado)", m_name, m_pid));
+        const QString pidStr = QString::number(m_pid);
+        setWindowTitle(i18n("Propriedades — %1 (PID %2, encerrado)", m_name, pidStr));
         m_header->setText(i18n("<b>%1</b> (PID %2) <span style='color:#d33'>encerrou; dados abaixo são os últimos lidos</span>",
-                               m_name, m_pid));
+                               m_name.toHtmlEscaped(), pidStr));
         return;
     }
     const auto s = statusMap(m_pid);
@@ -394,7 +500,6 @@ void ProcessProperties::refreshLive()
         }
     }
 
-    // stat: minflt=campo10 majflt=campo12 (após comm). Reusamos utime/stime já parseados.
     const QList<QPair<QString, QString>> rows = {
         {i18n("Tempo de CPU (usuário)"), QStringLiteral("%1 s").arg(alive ? st.utime / hz : 0, 0, 'f', 2)},
         {i18n("Tempo de CPU (sistema)"), QStringLiteral("%1 s").arg(alive ? st.stime / hz : 0, 0, 'f', 2)},

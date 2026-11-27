@@ -1,7 +1,7 @@
 # Como publicar uma versão
 
 Este é o roteiro completo, para não depender de memória. Os remotos são
-`origin` (GitHub, gabrielmf1998/ProcForge) e `gitlab` (GitLab, gabriel17166/ProcForge).
+`origin` (GitHub, Kxinha/ProcForge) e `gitlab` (GitLab, kxinha/ProcForge).
 O `procforge-update` dos usuários depende de três coisas desta lista estarem
 certas, que são os **nomes dos arquivos**, o **SHA256SUMS** e a **tag `vX.Y.Z`**.
 
@@ -31,7 +31,7 @@ Nunca dê ao branch o mesmo nome da tag (use algo como `melhorias-0.6`).
    Os testes usam só apps falsos (`tests/fake/fakeapp.cpp`), nunca processos reais.
 6. Commit e push do branch para o GitHub. O workflow **CI** compila com `-Werror` e
    roda os testes em Arch, Fedora e Debian. Só siga com tudo verde
-   (`gh run list -R gabrielmf1998/ProcForge`).
+   (`gh run list -R Kxinha/ProcForge`).
 
 ## 2. Publicar
 
@@ -63,9 +63,9 @@ GitHub ficou completa.
 
 ```bash
 V=X.Y.Z; D=$(mktemp -d)
-gh release download v$V -R gabrielmf1998/ProcForge -D "$D"
+gh release download v$V -R Kxinha/ProcForge -D "$D"
 (cd "$D" && sha256sum -c SHA256SUMS)          # tem que dar OK em tudo
-glab release create v$V "$D"/* -R gabriel17166/ProcForge \
+glab release create v$V "$D"/* -R kxinha/ProcForge \
   --name "ProcForge $V" --notes-file docs/releases/v$V.md --use-package-registry
 ```
 
@@ -77,8 +77,8 @@ GitHub está fora do ar.
 
 ```bash
 procforge-update --check                       # numa máquina com a versão anterior
-curl -s https://api.github.com/repos/gabrielmf1998/ProcForge/releases/latest | grep tag_name
-glab release view v$V -R gabriel17166/ProcForge
+curl -s https://api.github.com/repos/Kxinha/ProcForge/releases/latest | grep tag_name
+glab release view v$V -R kxinha/ProcForge
 ```
 
 ## 5. Instalar nesta máquina (Arch, instalação por código-fonte)

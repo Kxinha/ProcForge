@@ -29,7 +29,7 @@ constexpr int kMaxHits = 5000;
 
 FindHandlesDialog::FindHandlesDialog(QWidget *parent) : QDialog(parent)
 {
-    setWindowTitle(i18n("Localizar handles ou DLLs"));
+    setWindowTitle(i18n("Localizar arquivos abertos / bibliotecas"));
     setAttribute(Qt::WA_DeleteOnClose);
     resize(860, 560);
 
@@ -85,13 +85,13 @@ FindHandlesDialog::FindHandlesDialog(QWidget *parent) : QDialog(parent)
             menu.addSeparator();
             connect(menu.addAction(i18n("Fechar este descritor no dono...")), &QAction::triggered, this, [this, pid, start, fd, target, pidItem]() {
                 if (KMessageBox::warningContinueCancel(this,
-                        i18n("Injetar close(%1) no processo %2?\n\nAlvo: %3", fd, pid, target),
+                        i18n("Injetar close(%1) no processo %2?\n\nAlvo: %3", fd, QString::number(pid), target),
                         i18n("Fechar descritor alheio")) != KMessageBox::Continue)
                     return;
                 // O resultado pode ser antigo: confere que o PID ainda é o MESMO processo.
                 procfs::StatFields now;
                 if (!procfs::readStat(pid, now) || now.starttime != start) {
-                    KMessageBox::error(this, i18n("O processo %1 já encerrou; refaça a busca.", pid));
+                    KMessageBox::error(this, i18n("O processo %1 já encerrou; refaça a busca.", QString::number(pid)));
                     return;
                 }
                 const inject::Result r = inject::closeForeignFd(pid, fd);
@@ -124,7 +124,7 @@ void FindHandlesDialog::startSearch()
     const int kind = m_kind->currentIndex();
     m_tbl->setRowCount(0);
     m_status->setText(i18n("Procurando \"%1\"...", term));
-    setWindowTitle(i18n("Localizar handles ou DLLs"));
+    setWindowTitle(i18n("Localizar arquivos abertos / bibliotecas"));
 
     auto cancel = m_cancel;
     QPointer<FindHandlesDialog> self(this);
