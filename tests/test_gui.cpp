@@ -128,6 +128,8 @@ private Q_SLOTS:
         auto *btnTree = w.findChild<QPushButton*>(QStringLiteral("btnModeTree"));
         auto *btnFlat = w.findChild<QPushButton*>(QStringLiteral("btnModeFlat"));
         QVERIFY(appsTree && tree && btnTree && btnFlat);
+        QCOMPARE(appsTree->selectionMode(), QAbstractItemView::ExtendedSelection);
+        QCOMPARE(tree->selectionMode(), QAbstractItemView::ExtendedSelection);
         QTRY_VERIFY_WITH_TIMEOUT(tree->model() && tree->model()->rowCount() > 0, 5000);
 
         // Aba inicial é Aplicativos (índice 0).
@@ -216,13 +218,21 @@ private Q_SLOTS:
 
     void propertiesExit()
     {
-        auto *app = new FakeApp({QStringLiteral("threads"), QStringLiteral("2")});
+        // Passa um argumento enorme (~2500 chars) para garantir que a janela de
+        // Propriedades NUNCA exploda em largura (regressão da "janela enorme").
+        const QString hugeArg = QStringLiteral("--long-arg=") + QString(2500, QLatin1Char('X'));
+        auto *app = new FakeApp({QStringLiteral("threads"), QStringLiteral("2"), hugeArg});
         QVERIFY(app->ready());
         const int pid = app->pid();
         auto *props = new ProcessProperties(pid, app->starttime(), QStringLiteral("fakeapp"));
         props->show();
         QTest::qWait(1200);
+        QVERIFY2(props->minimumSizeHint().width() <= 900,
+                 qPrintable(QStringLiteral("minimumSizeHint.width=%1").arg(props->minimumSizeHint().width())));
+        QVERIFY2(props->width() <= 1000,
+                 qPrintable(QStringLiteral("width=%1").arg(props->width())));
         QVERIFY(!props->windowTitle().contains(QStringLiteral("encerrado")));
+        QVERIFY(props->windowTitle().contains(QString::number(pid)));
         delete app;   // mata o fakeapp
         QTRY_VERIFY_WITH_TIMEOUT(props->windowTitle().contains(QStringLiteral("encerrado")), 4000);
         props->close();

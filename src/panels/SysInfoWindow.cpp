@@ -8,10 +8,12 @@
 #include <QFile>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPointer>
+#include <QScreen>
 #include <QScrollArea>
 #include <QSysInfo>
 #include <QTimer>
@@ -121,8 +123,15 @@ void SysInfoWindow::showWindow(QWidget *anchor)
     if (!g_window) {
         g_window = new SysInfoWindow;
         g_window->setAttribute(Qt::WA_DeleteOnClose);
-        if (anchor)
-            g_window->move(anchor->window()->geometry().center() - QPoint(400, 320));
+        if (anchor) {
+            QPoint pos = anchor->window()->geometry().center() - QPoint(g_window->width() / 2, g_window->height() / 2);
+            if (const QScreen *scr = anchor->window()->screen() ? anchor->window()->screen() : QGuiApplication::primaryScreen()) {
+                const QRect avail = scr->availableGeometry();
+                pos.setX(qBound(avail.left(), pos.x(), qMax(avail.left(), avail.right() - g_window->width())));
+                pos.setY(qBound(avail.top(), pos.y(), qMax(avail.top(), avail.bottom() - g_window->height())));
+            }
+            g_window->move(pos);
+        }
     }
     g_window->show();
     g_window->raise();
@@ -255,15 +264,16 @@ void SysInfoWindow::sample()
     m_prevMs = now;
 
     // ---- Texto de resumo ----
-    QString model;
-    {
+    static const QString model = []() {
         QFile f(QStringLiteral("/proc/cpuinfo"));
         if (f.open(QIODevice::ReadOnly))
             while (!f.atEnd()) {
                 const QByteArray line = f.readLine();
-                if (line.startsWith("model name")) { model = QString::fromUtf8(line).section(QLatin1Char(':'), 1).trimmed(); break; }
+                if (line.startsWith("model name"))
+                    return QString::fromUtf8(line).section(QLatin1Char(':'), 1).trimmed();
             }
-    }
+        return QString();
+    }();
     const QString load = readFirstLine(QStringLiteral("/proc/loadavg")).section(QLatin1Char(' '), 0, 2);
     const double up = readFirstLine(QStringLiteral("/proc/uptime")).section(QLatin1Char(' '), 0, 0).toDouble();
     m_info->setText(i18n("<b>Kernel:</b> %1 &nbsp; <b>Sistema:</b> %2<br><b>CPU:</b> %3 (%4 núcleos lógicos)"

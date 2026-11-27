@@ -1,10 +1,10 @@
 # Maintainer: Gabriel (kxinha) <gabriel17166@gmail.com>
 pkgname=procforge
-pkgver=0.6.0
+pkgver=0.7.0
 pkgrel=1
-pkgdesc="Clone do Process Hacker para Linux — manipulação ativa de processos, memória e sistema"
+pkgdesc="Gerenciador e manipulador ativo de aplicativos e processos para Linux"
 arch=('x86_64')
-url="https://github.com/gabrielmf1998/ProcForge"
+url="https://github.com/Kxinha/ProcForge"
 license=('GPL3')
 depends=('qt6-base' 'kcoreaddons' 'ki18n' 'kwidgetsaddons' 'polkit' 'hicolor-icon-theme')
 optdepends=('curl: procforge-update (atualizador)'

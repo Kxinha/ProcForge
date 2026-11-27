@@ -262,7 +262,7 @@ AppsPanel::AppsPanel(QWidget *parent)
     m_tree->setAlternatingRowColors(true);
     m_tree->setAllColumnsShowFocus(true);
     m_tree->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_tree->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_tree->setRootIsDecorated(true);
     m_tree->setIndentation(20);
     m_tree->setAnimated(false);
@@ -309,6 +309,8 @@ AppsPanel::AppsPanel(QWidget *parent)
     });
 
     connect(m_tree->selectionModel(), &QItemSelectionModel::currentChanged,
+            this, [this]() { updateActionBar(); });
+    connect(m_tree->selectionModel(), &QItemSelectionModel::selectionChanged,
             this, [this]() { updateActionBar(); });
     connect(m_tree, &QWidget::customContextMenuRequested,
             this, &AppsPanel::showContextMenu);
@@ -419,11 +421,11 @@ AppsPanel::AppsPanel(QWidget *parent)
     });
     connect(m_btnNet, &QToolButton::clicked, this, [this]() {
         const auto s = currentSelection();
-        if (s.valid && s.primary.pid > 0) Q_EMIT netBlockRequested(s.label, s.primary, !s.netBlocked);
+        if (s.valid && !s.targets.isEmpty()) Q_EMIT netBlockRequested(s.label, s.targets, !s.netBlocked);
     });
     connect(m_btnLimit, &QToolButton::clicked, this, [this]() {
         const auto s = currentSelection();
-        if (s.valid && s.primary.pid > 0) Q_EMIT limitResourcesRequested(s.primary);
+        if (s.valid && !s.targets.isEmpty()) Q_EMIT limitResourcesRequested(s.label, s.targets);
     });
     connect(m_btnClose, &QToolButton::clicked, this, [this]() {
         const auto s = currentSelection();
@@ -453,40 +455,71 @@ void AppsPanel::applySnapshot(const QList<ProcInfo> &procs)
 AppsPanel::Selection AppsPanel::currentSelection() const
 {
     Selection s;
-    const QModelIndex idx = m_tree->currentIndex();
-    if (!idx.isValid())
-        return s;
-    const QModelIndex src = m_proxy->mapToSource(idx);
-    if (!src.isValid())
+    QModelIndexList rows = m_tree->selectionModel() ? m_tree->selectionModel()->selectedRows(0) : QModelIndexList{};
+    if (rows.isEmpty()) {
+        const QModelIndex cur = m_tree->currentIndex();
+        if (cur.isValid())
+            rows.append(cur.siblingAtColumn(0));
+    }
+    if (rows.isEmpty())
         return s;
 
-    s.valid = true;
-    s.isGroup = m_model->isGroup(src);
-    if (s.isGroup) {
-        const app_catalog::AppGroup g = m_model->groupForIndex(src);
-        s.label = g.displayName;
-        s.subtitle = g.subtitle;
-        s.icon = app_catalog::iconForGroup(g);
-        s.targets = g.members;
-        s.primary = g.members.isEmpty() ? ProcInfo{} : g.members.first();
-        s.cpuPercent = g.cpuPercent;
-        s.rssBytes = g.rssBytes;
-        s.paused = g.allPaused;
-        s.netBlocked = g.netBlocked;
-        s.limited = g.limited;
-    } else {
-        const ProcInfo pi = m_model->procForIndex(src);
-        s.label = pi.name;
-        s.subtitle = i18n("PID %1", QString::number(pi.pid));
-        s.icon = src.data(Qt::DecorationRole).value<QIcon>();
-        s.primary = pi;
-        s.targets = {pi};
-        s.cpuPercent = pi.cpuPercent;
-        s.rssBytes = pi.rssBytes;
-        s.paused = (pi.state == 'T' || pi.state == 't');
-        s.netBlocked = src.data(AppGroupModel::NetBlockedRole).toBool();
-        s.limited = src.data(AppGroupModel::LimitedRole).toBool();
+    QSet<int> seenPids;
+    int allPausedCount = 0;
+    for (const QModelIndex &idx : rows) {
+        const QModelIndex src = m_proxy->mapToSource(idx);
+        if (!src.isValid())
+            continue;
+        ++s.itemCount;
+        if (m_model->isGroup(src)) {
+            const app_catalog::AppGroup g = m_model->groupForIndex(src);
+            if (!s.valid) {
+                s.valid = true;
+                s.isGroup = true;
+                s.label = g.displayName;
+                s.subtitle = g.subtitle;
+                s.icon = app_catalog::iconForGroup(g);
+                s.primary = g.members.isEmpty() ? ProcInfo{} : g.members.first();
+            }
+            if (g.netBlocked) s.netBlocked = true;
+            if (g.limited) s.limited = true;
+            for (const ProcInfo &p : g.members) {
+                if (!seenPids.contains(p.pid)) {
+                    seenPids.insert(p.pid);
+                    s.targets.append(p);
+                    s.cpuPercent += p.cpuPercent;
+                    s.rssBytes += p.rssBytes;
+                    if (p.state == 'T' || p.state == 't') ++allPausedCount;
+                }
+            }
+        } else {
+            const ProcInfo pi = m_model->procForIndex(src);
+            if (!s.valid) {
+                s.valid = true;
+                s.isGroup = false;
+                s.label = pi.name;
+                s.subtitle = i18n("PID %1", QString::number(pi.pid));
+                s.icon = src.data(Qt::DecorationRole).value<QIcon>();
+                s.primary = pi;
+            }
+            if (src.data(AppGroupModel::NetBlockedRole).toBool()) s.netBlocked = true;
+            if (src.data(AppGroupModel::LimitedRole).toBool()) s.limited = true;
+            if (!seenPids.contains(pi.pid)) {
+                seenPids.insert(pi.pid);
+                s.targets.append(pi);
+                s.cpuPercent += pi.cpuPercent;
+                s.rssBytes += pi.rssBytes;
+                if (pi.state == 'T' || pi.state == 't') ++allPausedCount;
+            }
+        }
     }
+
+    if (s.itemCount > 1) {
+        s.isGroup = true;
+        s.label = i18n("%1 selecionados", s.itemCount);
+        s.icon = ic("applications-other");
+    }
+    s.paused = (!s.targets.isEmpty() && allPausedCount == s.targets.size());
     return s;
 }
 
@@ -570,7 +603,9 @@ void AppsPanel::buildMoreMenu()
 
     if (s.limited) {
         connect(m_moreMenu->addAction(i18n("Remover limites (cgroup)")),
-                &QAction::triggered, this, [this, p = s.primary]() { Q_EMIT releaseLimitsRequested(p); });
+                &QAction::triggered, this, [this, lbl = s.label, tgts = s.targets]() {
+                    Q_EMIT releaseLimitsRequested(lbl, tgts);
+                });
     }
 
     auto *winMenu = m_moreMenu->addMenu(i18n("Janela"));
@@ -611,12 +646,12 @@ void AppsPanel::showContextMenu(const QPoint &pos)
             &QAction::triggered, this, [this, s]() { Q_EMIT pauseToggleRequested(s.label, s.targets, !s.paused); });
     connect(menu.addAction(s.netBlocked ? ic("network-connect") : ic("network-disconnect"),
                            s.netBlocked ? i18n("Restabelecer rede") : i18n("Cortar rede (sem internet)")),
-            &QAction::triggered, this, [this, s]() { Q_EMIT netBlockRequested(s.label, s.primary, !s.netBlocked); });
+            &QAction::triggered, this, [this, s]() { Q_EMIT netBlockRequested(s.label, s.targets, !s.netBlocked); });
     connect(menu.addAction(ic("configure"), i18n("Limitar recursos (cgroup)...")),
-            &QAction::triggered, this, [this, p = s.primary]() { Q_EMIT limitResourcesRequested(p); });
+            &QAction::triggered, this, [this, s]() { Q_EMIT limitResourcesRequested(s.label, s.targets); });
     if (s.limited) {
         connect(menu.addAction(i18n("Remover limites (cgroup)")),
-                &QAction::triggered, this, [this, p = s.primary]() { Q_EMIT releaseLimitsRequested(p); });
+                &QAction::triggered, this, [this, s]() { Q_EMIT releaseLimitsRequested(s.label, s.targets); });
     }
 
     menu.addSeparator();

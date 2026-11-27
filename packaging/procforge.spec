@@ -1,10 +1,10 @@
 Name:           procforge
-Version:        0.6.0
+Version:        0.7.0
 Release:        1%{?dist}
-Summary:        Clone do Process Hacker para Linux — manipulação ativa de processos, memória e sistema
+Summary:        Gerenciador e manipulador ativo de aplicativos e processos para Linux
 
 License:        GPL-3.0-or-later
-URL:            https://github.com/gabrielmf1998/ProcForge
+URL:            https://github.com/Kxinha/ProcForge
 Source0:        %{name}-%{version}.tar.gz
 
 BuildRequires:  cmake
@@ -84,6 +84,26 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_datadir}/locale/en/LC_MESSAGES/procforge.mo
 
 %changelog
+* Fri Nov 27 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.7.0-1
+- Corrigido: janela de Propriedades explodia em largura ("janela enorme") em
+  processos com linha de comando ou capabilities longas; agora usa áreas com
+  rolagem, campos quebrados/selecionáveis e filtros nas abas Ambiente, Handles
+  e Memória, além de cache de capsh e limite à área útil da tela.
+- Controle real em aplicativos multiprocesso: novos métodos D-Bus multi-PID no
+  helper (NetBlockPids, CgroupThrottlePids, CgroupReleasePids) bloqueiam rede
+  e limitam CPU/RAM/PIDs/I/O do aplicativo inteiro com um único pedido polkit.
+- Diálogo de Limitar recursos (cgroup) mantém todos os campos técnicos, agora
+  lê e exibe os limites já ativos, oferece atalhos rápidos opcionais (25%/50%
+  CPU, RAM 2/4 GiB) e botão direto de Remover limites.
+- Seleção múltipla (Ctrl/Shift) nas abas Aplicativos e Processos para pausar,
+  fechar, forçar, cortar rede, limitar e mudar prioridade em lote.
+- Agrupamento aprimorado mesclando launchers .service e scopes filhos do mesmo
+  app; aba Rede com ícone/nome amigável do app, anotação de portas comuns
+  (HTTPS/SSH/DNS/etc.) e ação de cortar rede; aba Serviços com cores semânticas
+  e tooltips explicativos; mini-barras de CPU e RAM na barra de status.
+- Corrigidos: caixa vazia de processos bloqueados na aba Rede, posicionamento
+  da janela Informação do sistema, vírgulas em PIDs e URLs Kxinha/ProcForge.
+
 * Fri Nov 27 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.6.0-1
 - Interface humanizada: nova aba principal "Aplicativos" que agrupa os apps
   abertos no Linux (via cgroups v2 do systemd, .desktop, Flatpak, Snap,

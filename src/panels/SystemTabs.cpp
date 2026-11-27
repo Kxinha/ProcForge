@@ -1,5 +1,6 @@
 #include "SystemTabs.h"
 #include "actions/ProcessActions.h"
+#include "core/AppCatalog.h"
 #include "core/ProcessIcons.h"
 #include "core/Procfs.h"
 #include "HelperClient.h"
@@ -123,6 +124,70 @@ QString ssHost(QString host)
     return host;
 }
 
+// Rótulo legível de porta conhecida para enriquecer a aba Rede sem perder o número cru.
+QString annotateEndpoint(const QString &endpoint)
+{
+    const auto hp = splitHostPort(endpoint);
+    if (hp.second.isEmpty() || hp.second == QLatin1String("*"))
+        return endpoint;
+    bool ok = false;
+    const int port = hp.second.toInt(&ok);
+    if (!ok)
+        return endpoint;
+    const char *svc = nullptr;
+    switch (port) {
+    case 21:   svc = "FTP"; break;
+    case 22:   svc = "SSH"; break;
+    case 25:   svc = "SMTP"; break;
+    case 53:   svc = "DNS"; break;
+    case 67:
+    case 68:   svc = "DHCP"; break;
+    case 80:   svc = "HTTP"; break;
+    case 123:  svc = "NTP"; break;
+    case 143:  svc = "IMAP"; break;
+    case 443:  svc = "HTTPS"; break;
+    case 465:
+    case 587:  svc = "SMTP"; break;
+    case 631:  svc = "CUPS"; break;
+    case 993:  svc = "IMAPS"; break;
+    case 3306: svc = "MySQL"; break;
+    case 3389: svc = "RDP"; break;
+    case 5353: svc = "mDNS"; break;
+    case 5432: svc = "PostgreSQL"; break;
+    case 5900: svc = "VNC"; break;
+    case 6379: svc = "Redis"; break;
+    case 8080: svc = "HTTP-alt"; break;
+    case 8443: svc = "HTTPS-alt"; break;
+    default: break;
+    }
+    return svc ? QStringLiteral("%1 (%2)").arg(endpoint, QLatin1String(svc)) : endpoint;
+}
+
+QString serviceStateTooltip(const QString &active, const QString &sub, const QString &enableState)
+{
+    QString st;
+    if (active == QLatin1String("active") && sub == QLatin1String("running"))
+        st = i18n("Em execução normalmente.");
+    else if (active == QLatin1String("active") && sub == QLatin1String("exited"))
+        st = i18n("Ativo (executado uma vez e concluído).");
+    else if (active == QLatin1String("failed"))
+        st = i18n("Falhou ao iniciar ou encerrou com erro (duplo-clique para ver o journal).");
+    else if (active == QLatin1String("activating") || active == QLatin1String("reloading"))
+        st = i18n("Iniciando ou recarregando...");
+    else
+        st = i18n("Parado / inativo.");
+
+    if (enableState == QLatin1String("enabled"))
+        st += QLatin1Char('\n') + i18n("Inicialização: inicia automaticamente no boot.");
+    else if (enableState == QLatin1String("disabled"))
+        st += QLatin1Char('\n') + i18n("Inicialização: manual (desabilitado no boot).");
+    else if (enableState == QLatin1String("masked"))
+        st += QLatin1Char('\n') + i18n("Inicialização: mascarado (impedido de iniciar).");
+    else if (enableState == QLatin1String("static"))
+        st += QLatin1Char('\n') + i18n("Inicialização: sob demanda por outro serviço.");
+    return st;
+}
+
 // PIDs com "Cortar rede" ativo agora: um .netblock por pid em /run/procforge/
 // (mundialmente legível — ver Helper::echoTo). Fonte da verdade é o próprio
 // helper; a GUI só lê.
@@ -200,7 +265,8 @@ void LivePanel::runAsync(const QString &prog, const QStringList &args,
 ServicesPanel::ServicesPanel(QWidget *parent) : LivePanel(3000, parent)
 {
     auto *v = new QVBoxLayout(this);
-    v->setContentsMargins(0, 0, 0, 0);
+    v->setContentsMargins(8, 8, 8, 8);
+    v->setSpacing(6);
 
     auto *bar = new QHBoxLayout;
     m_scope = new QComboBox(this);
@@ -225,6 +291,12 @@ ServicesPanel::ServicesPanel(QWidget *parent) : LivePanel(3000, parent)
     m_tbl->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_tbl->setSelectionMode(QAbstractItemView::SingleSelection);
     m_tbl->horizontalHeader()->setStretchLastSection(true);
+    m_tbl->setColumnWidth(0, 260);
+    m_tbl->setColumnWidth(1, 84);
+    m_tbl->setColumnWidth(2, 84);
+    m_tbl->setColumnWidth(3, 90);
+    m_tbl->setColumnWidth(4, 96);
+    m_tbl->setAlternatingRowColors(true);
     m_tbl->setSortingEnabled(true);
     m_tbl->sortByColumn(0, Qt::AscendingOrder);
     m_tbl->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -368,17 +440,33 @@ void ServicesPanel::refresh()
                     const QStringList f = l.split(ws);
                     if (f.size() < 4) continue;
                     const QString unit = f.at(0), load = f.at(1), active = f.at(2), sub = f.at(3);
+                    const QString enState = enableState.value(unit, QStringLiteral("-"));
+                    const QString tip = serviceStateTooltip(active, sub, enState);
                     m_tbl->insertRow(row);
                     m_tbl->setItem(row, 0, new QTableWidgetItem(unit));
                     m_tbl->setItem(row, 1, new QTableWidgetItem(load));
                     m_tbl->setItem(row, 2, new QTableWidgetItem(active));
                     m_tbl->setItem(row, 3, new QTableWidgetItem(sub));
-                    m_tbl->setItem(row, 4, new QTableWidgetItem(enableState.value(unit, QStringLiteral("-"))));
+                    m_tbl->setItem(row, 4, new QTableWidgetItem(enState));
                     m_tbl->setItem(row, 5, new QTableWidgetItem(f.mid(4).join(QLatin1Char(' '))));
-                    if (active == QLatin1String("failed"))
-                        for (int c = 0; c < 6; ++c) m_tbl->item(row, c)->setForeground(QColor(0xd0, 0x40, 0x40));
-                    else if (active != QLatin1String("active"))
-                        for (int c = 0; c < 6; ++c) m_tbl->item(row, c)->setForeground(QColor(0x9a, 0x9a, 0x9a));
+                    const bool dark = qApp->palette().color(QPalette::Base).lightness() < 128;
+                    for (int c = 0; c < 6; ++c)
+                        m_tbl->item(row, c)->setToolTip(tip);
+                    if (active == QLatin1String("failed")) {
+                        const QColor errCol = dark ? QColor(0xf0, 0x6a, 0x6a) : QColor(0xc8, 0x28, 0x28);
+                        for (int c = 0; c < 6; ++c) m_tbl->item(row, c)->setForeground(errCol);
+                    } else if (active == QLatin1String("activating") || active == QLatin1String("reloading")) {
+                        const QColor warnCol = dark ? QColor(0xe8, 0xb0, 0x48) : QColor(0xb8, 0x70, 0x00);
+                        m_tbl->item(row, 2)->setForeground(warnCol);
+                        m_tbl->item(row, 3)->setForeground(warnCol);
+                    } else if (active == QLatin1String("active") && sub == QLatin1String("running")) {
+                        const QColor okCol = dark ? QColor(0x6e, 0xd0, 0x78) : QColor(0x1f, 0x7a, 0x2c);
+                        m_tbl->item(row, 2)->setForeground(okCol);
+                        m_tbl->item(row, 3)->setForeground(okCol);
+                    } else if (active != QLatin1String("active")) {
+                        const QColor mutCol = dark ? QColor(0x8c, 0x92, 0x9a) : QColor(0x7a, 0x7a, 0x7a);
+                        for (int c = 0; c < 6; ++c) m_tbl->item(row, c)->setForeground(mutCol);
+                    }
                     ++row;
                 }
             }
@@ -392,7 +480,8 @@ void ServicesPanel::refresh()
 NetworkPanel::NetworkPanel(QWidget *parent) : LivePanel(3000, parent)
 {
     auto *v = new QVBoxLayout(this);
-    v->setContentsMargins(0, 0, 0, 0);
+    v->setContentsMargins(8, 8, 8, 8);
+    v->setSpacing(6);
 
     // ---- processos com "Cortar rede" ativo (só aparece quando há algum) ----
     m_blockedBox = new QGroupBox(i18n("Processos com a rede cortada"), this);
@@ -449,6 +538,11 @@ NetworkPanel::NetworkPanel(QWidget *parent) : LivePanel(3000, parent)
     m_tbl->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_tbl->setSelectionMode(QAbstractItemView::SingleSelection);
     m_tbl->horizontalHeader()->setStretchLastSection(true);
+    m_tbl->setColumnWidth(0, 64);
+    m_tbl->setColumnWidth(1, 96);
+    m_tbl->setColumnWidth(2, 230);
+    m_tbl->setColumnWidth(3, 250);
+    m_tbl->setAlternatingRowColors(true);
     m_tbl->setSortingEnabled(true);
     m_tbl->sortByColumn(0, Qt::AscendingOrder);
     m_tbl->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -459,8 +553,8 @@ NetworkPanel::NetworkPanel(QWidget *parent) : LivePanel(3000, parent)
         if (row < 0 || !m_tbl->item(row, 4)) return;
         const int pid = m_tbl->item(row, 4)->data(Qt::UserRole).toInt();
         const QString proto = m_tbl->item(row, 0) ? m_tbl->item(row, 0)->text() : QString();
-        const QString local = m_tbl->item(row, 2) ? m_tbl->item(row, 2)->text() : QString();
-        const QString peer  = m_tbl->item(row, 3) ? m_tbl->item(row, 3)->text() : QString();
+        const QString local = m_tbl->item(row, 2) ? m_tbl->item(row, 2)->data(Qt::UserRole).toString() : QString();
+        const QString peer  = m_tbl->item(row, 3) ? m_tbl->item(row, 3)->data(Qt::UserRole).toString() : QString();
         auto killOwner = [this, pid](int sig) {
             if (pid <= 0) return;
             procfs::StatFields st;
@@ -497,6 +591,19 @@ NetworkPanel::NetworkPanel(QWidget *parent) : LivePanel(3000, parent)
         });
         aClose->setEnabled((proto.startsWith(QLatin1String("tcp")) || proto.startsWith(QLatin1String("udp")))
                            && !peer.endsWith(QLatin1String(":*")));
+        if (pid > 0) {
+            const bool blocked = QFile::exists(QStringLiteral("/run/procforge/%1.netblock").arg(pid));
+            connect(menu.addAction(blocked ? i18n("Restabelecer rede deste processo")
+                                           : i18n("Cortar rede deste processo (sem internet)")),
+                    &QAction::triggered, this, [this, pid, blocked]() {
+                procfs::StatFields st;
+                const quint64 starttime = procfs::readStat(pid, st) ? st.starttime : 0;
+                helper::netBlockAsync(pid, starttime, !blocked, this, [this](actions::Result r) {
+                    if (!r.ok) KMessageBox::error(this, r.error);
+                    else refreshBlocked();
+                });
+            });
+        }
         menu.addSeparator();
         connect(menu.addAction(i18n("Matar processo (SIGTERM)")), &QAction::triggered, this, [killOwner]{ killOwner(SIGTERM); });
         connect(menu.addAction(i18n("Matar processo (SIGKILL)")), &QAction::triggered, this, [killOwner]{ killOwner(SIGKILL); });
@@ -522,31 +629,42 @@ void NetworkPanel::applyFilter()
 void NetworkPanel::refreshBlocked()
 {
     const QList<int> pids = blockedPids();
-    m_blockedBox->setVisible(!pids.isEmpty());
     if (pids.isEmpty()) {
+        m_blockedBox->setVisible(false);
         m_blockedTbl->setRowCount(0);
         return;
     }
 
-    TableGuard g(m_blockedTbl, 1); // chave de seleção pela coluna PID
     int row = 0;
-    for (int pid : pids) {
-        procfs::StatFields st;
-        if (!procfs::readStat(pid, st))
-            continue; // saiu/morreu; o marcador ainda não foi limpo
-        ProcInfo pi;
-        pi.pid = pid;
-        pi.name = st.comm;
-        pi.cmdline = procfs::cmdlineOf(pid);
-        pi.kernel = pi.cmdline.isEmpty();
+    {
+        TableGuard g(m_blockedTbl, 1); // chave de seleção pela coluna PID
+        for (int pid : pids) {
+            procfs::StatFields st;
+            if (!procfs::readStat(pid, st))
+                continue; // saiu/morreu; o marcador ainda não foi limpo
+            ProcInfo pi;
+            pi.pid = pid;
+            pi.name = st.comm;
+            pi.cmdline = procfs::cmdlineOf(pid);
+            pi.exePath = procfs::exeOf(pid);
+            pi.cgroup  = procfs::cgroupOf(pid);
+            pi.kernel = pi.cmdline.isEmpty();
 
-        m_blockedTbl->insertRow(row);
-        auto *nameItem = new QTableWidgetItem(proc_icons::iconFor(pi), pi.name);
-        m_blockedTbl->setItem(row, 0, nameItem);
-        m_blockedTbl->setItem(row, 1, new QTableWidgetItem(QString::number(pid)));
-        m_blockedTbl->setItem(row, 2, new QTableWidgetItem(pi.cmdline));
-        ++row;
+            QIcon appIc;
+            const QString friendly = app_catalog::friendlyNameForProc(pi, &appIc);
+            const QString label = (friendly.compare(pi.name, Qt::CaseInsensitive) == 0)
+                ? pi.name
+                : QStringLiteral("%1 · %2").arg(friendly, pi.name);
+
+            m_blockedTbl->insertRow(row);
+            m_blockedTbl->setItem(row, 0, new QTableWidgetItem(appIc, label));
+            m_blockedTbl->setItem(row, 1, new QTableWidgetItem(QString::number(pid)));
+            m_blockedTbl->setItem(row, 2, new QTableWidgetItem(pi.cmdline));
+            ++row;
+        }
     }
+    // Corrige bug visual: só exibe a caixa se houver pelo menos um processo vivo bloqueado.
+    m_blockedBox->setVisible(row > 0);
 }
 
 void NetworkPanel::refresh()
@@ -558,6 +676,7 @@ void NetworkPanel::refresh()
              [this](const QString &out, const QString &, int) {
         m_busy = false;
         static const QRegularExpression procRe(QStringLiteral("\"([^\"]+)\",pid=(\\d+)"));
+        QHash<int, QPair<QString, QIcon>> procLabelCache;
         {
             TableGuard g(m_tbl, 2); // chave de seleção pela coluna "Local"
             int row = 0;
@@ -566,18 +685,41 @@ void NetworkPanel::refresh()
                 if (f.size() < 5) continue;
                 const QString proto = f.at(0), state = f.at(1), local = f.value(4), peer = f.value(5);
                 QString proc;
+                QIcon procIc;
                 int pidNum = 0;
                 const auto m = procRe.match(line);
                 if (m.hasMatch()) {
-                    proc = QStringLiteral("%1 (pid %2)").arg(m.captured(1), m.captured(2));
+                    const QString comm = m.captured(1);
                     pidNum = m.captured(2).toInt();
+                    auto cit = procLabelCache.constFind(pidNum);
+                    if (cit != procLabelCache.constEnd()) {
+                        proc = cit->first;
+                        procIc = cit->second;
+                    } else {
+                        ProcInfo pi;
+                        pi.pid = pidNum;
+                        pi.name = comm;
+                        pi.cmdline = procfs::cmdlineOf(pidNum);
+                        pi.exePath = procfs::exeOf(pidNum);
+                        pi.cgroup  = procfs::cgroupOf(pidNum);
+                        const QString friendly = app_catalog::friendlyNameForProc(pi, &procIc);
+                        proc = (friendly.compare(comm, Qt::CaseInsensitive) == 0)
+                            ? QStringLiteral("%1 (PID %2)").arg(comm, QString::number(pidNum))
+                            : QStringLiteral("%1 · %2 (PID %3)").arg(friendly, comm, QString::number(pidNum));
+                        procLabelCache.insert(pidNum, {proc, procIc});
+                    }
                 }
                 m_tbl->insertRow(row);
                 m_tbl->setItem(row, 0, new QTableWidgetItem(proto));
                 m_tbl->setItem(row, 1, new QTableWidgetItem(state));
-                m_tbl->setItem(row, 2, new QTableWidgetItem(local));
-                m_tbl->setItem(row, 3, new QTableWidgetItem(peer));
-                auto *procItem = new QTableWidgetItem(proc);
+                auto *locItem = new QTableWidgetItem(annotateEndpoint(local));
+                locItem->setData(Qt::UserRole, local);
+                m_tbl->setItem(row, 2, locItem);
+                auto *peerItem = new QTableWidgetItem(annotateEndpoint(peer));
+                peerItem->setData(Qt::UserRole, peer);
+                m_tbl->setItem(row, 3, peerItem);
+                auto *procItem = procIc.isNull() ? new QTableWidgetItem(proc)
+                                                 : new QTableWidgetItem(procIc, proc);
                 procItem->setData(Qt::UserRole, pidNum);
                 m_tbl->setItem(row, 4, procItem);
                 ++row;
@@ -592,14 +734,19 @@ void NetworkPanel::refresh()
 DiskPanel::DiskPanel(QWidget *parent) : LivePanel(1500, parent)
 {
     auto *v = new QVBoxLayout(this);
-    v->setContentsMargins(0, 0, 0, 0);
+    v->setContentsMargins(8, 8, 8, 8);
     m_tbl = new QTableWidget(0, 5, this);
     m_tbl->setHorizontalHeaderLabels({i18n("Dispositivo"), i18n("Leitura/s"),
                                       i18n("Escrita/s"), i18n("Lido (total)"), i18n("Escrito (total)")});
     m_tbl->verticalHeader()->setVisible(false);
     m_tbl->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_tbl->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_tbl->setAlternatingRowColors(true);
     m_tbl->horizontalHeader()->setStretchLastSection(true);
+    m_tbl->setColumnWidth(0, 160);
+    m_tbl->setColumnWidth(1, 130);
+    m_tbl->setColumnWidth(2, 130);
+    m_tbl->setColumnWidth(3, 140);
     m_tbl->setSortingEnabled(true);
     m_tbl->sortByColumn(0, Qt::AscendingOrder);
     v->addWidget(m_tbl);

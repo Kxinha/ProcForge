@@ -297,11 +297,117 @@ void cgroupThrottleAsync(int pid, quint64 st, int cpuPercent, quint64 memMaxByte
                 qulonglong(pidsMax), qulonglong(ioMaxBps) }, ctx, std::move(cb));
 }
 
+void cgroupThrottlePidsAsync(const QList<int> &pids, const QList<quint64> &starttimes,
+                             int cpuPercent, quint64 memMaxBytes, quint64 pidsMax,
+                             quint64 ioMaxBps, QObject *ctx, ResultCb cb)
+{
+    if (pids.size() <= 1) {
+        if (pids.isEmpty()) { cb(actions::Result::fail(i18n("Nenhum processo informado."))); return; }
+        cgroupThrottleAsync(pids.first(), starttimes.value(0), cpuPercent, memMaxBytes,
+                            pidsMax, ioMaxBps, ctx, std::move(cb));
+        return;
+    }
+    QList<uint> uPids;
+    QStringList sSt;
+    for (int i = 0; i < pids.size(); ++i) {
+        uPids.append(uint(pids.at(i)));
+        sSt.append(QString::number(starttimes.value(i)));
+    }
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QLatin1String(kService), QLatin1String(kPath), QLatin1String(kIface),
+        QStringLiteral("CgroupThrottlePids"));
+    msg.setArguments({ QVariant::fromValue(uPids), sSt, int(cpuPercent),
+                       qulonglong(memMaxBytes), qulonglong(pidsMax), qulonglong(ioMaxBps) });
+    const QDBusPendingCall pending = QDBusConnection::systemBus().asyncCall(msg, kTimeout);
+    auto *watcher = new QDBusPendingCallWatcher(pending, ctx);
+    const int p0 = pids.first();
+    const quint64 st0 = starttimes.value(0);
+    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, ctx,
+                     [cb = std::move(cb), ctx, p0, st0, cpuPercent, memMaxBytes, pidsMax, ioMaxBps](QDBusPendingCallWatcher *w) mutable {
+        QDBusPendingReply<> reply = *w;
+        w->deleteLater();
+        if (reply.isError() && reply.error().name().contains(QLatin1String("UnknownMethod"))) {
+            // Compatibilidade com helper antigo ainda rodando: cai para o PID principal.
+            cgroupThrottleAsync(p0, st0, cpuPercent, memMaxBytes, pidsMax, ioMaxBps, ctx, std::move(cb));
+            return;
+        }
+        cb(reply.isError() ? resultFromError(reply.error()) : actions::Result::good());
+    });
+}
+
 void cgroupReleaseAsync(int pid, quint64 st, QObject *ctx, ResultCb cb)
 { callAsync(QStringLiteral("CgroupRelease"), { uint(pid), qulonglong(st) }, ctx, std::move(cb)); }
 
+void cgroupReleasePidsAsync(const QList<int> &pids, const QList<quint64> &starttimes,
+                            QObject *ctx, ResultCb cb)
+{
+    if (pids.size() <= 1) {
+        if (pids.isEmpty()) { cb(actions::Result::fail(i18n("Nenhum processo informado."))); return; }
+        cgroupReleaseAsync(pids.first(), starttimes.value(0), ctx, std::move(cb));
+        return;
+    }
+    QList<uint> uPids;
+    QStringList sSt;
+    for (int i = 0; i < pids.size(); ++i) {
+        uPids.append(uint(pids.at(i)));
+        sSt.append(QString::number(starttimes.value(i)));
+    }
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QLatin1String(kService), QLatin1String(kPath), QLatin1String(kIface),
+        QStringLiteral("CgroupReleasePids"));
+    msg.setArguments({ QVariant::fromValue(uPids), sSt });
+    const QDBusPendingCall pending = QDBusConnection::systemBus().asyncCall(msg, kTimeout);
+    auto *watcher = new QDBusPendingCallWatcher(pending, ctx);
+    const int p0 = pids.first();
+    const quint64 st0 = starttimes.value(0);
+    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, ctx,
+                     [cb = std::move(cb), ctx, p0, st0](QDBusPendingCallWatcher *w) mutable {
+        QDBusPendingReply<> reply = *w;
+        w->deleteLater();
+        if (reply.isError() && reply.error().name().contains(QLatin1String("UnknownMethod"))) {
+            cgroupReleaseAsync(p0, st0, ctx, std::move(cb));
+            return;
+        }
+        cb(reply.isError() ? resultFromError(reply.error()) : actions::Result::good());
+    });
+}
+
 void netBlockAsync(int pid, quint64 st, bool block, QObject *ctx, ResultCb cb)
 { callAsync(QStringLiteral("NetBlock"), { uint(pid), qulonglong(st), block }, ctx, std::move(cb)); }
+
+void netBlockPidsAsync(const QList<int> &pids, const QList<quint64> &starttimes,
+                       bool block, QObject *ctx, ResultCb cb)
+{
+    if (pids.size() <= 1) {
+        if (pids.isEmpty()) { cb(actions::Result::fail(i18n("Nenhum processo informado."))); return; }
+        netBlockAsync(pids.first(), starttimes.value(0), block, ctx, std::move(cb));
+        return;
+    }
+    QList<uint> uPids;
+    QStringList sSt;
+    for (int i = 0; i < pids.size(); ++i) {
+        uPids.append(uint(pids.at(i)));
+        sSt.append(QString::number(starttimes.value(i)));
+    }
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QLatin1String(kService), QLatin1String(kPath), QLatin1String(kIface),
+        QStringLiteral("NetBlockPids"));
+    msg.setArguments({ QVariant::fromValue(uPids), sSt, block });
+    const QDBusPendingCall pending = QDBusConnection::systemBus().asyncCall(msg, kTimeout);
+    auto *watcher = new QDBusPendingCallWatcher(pending, ctx);
+    const int p0 = pids.first();
+    const quint64 st0 = starttimes.value(0);
+    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, ctx,
+                     [cb = std::move(cb), ctx, p0, st0, block](QDBusPendingCallWatcher *w) mutable {
+        QDBusPendingReply<> reply = *w;
+        w->deleteLater();
+        if (reply.isError() && reply.error().name().contains(QLatin1String("UnknownMethod"))) {
+            netBlockAsync(p0, st0, block, ctx, std::move(cb));
+            return;
+        }
+        cb(reply.isError() ? resultFromError(reply.error()) : actions::Result::good());
+    });
+}
 
 static void callAsyncStr(const QString &method, const QVariantList &args, QObject *ctx, StrCb cb, int timeout)
 {

@@ -3,6 +3,20 @@
 As notas completas de cada versão ficam em [`docs/releases/`](docs/releases/) e são
 as mesmas publicadas nas releases do GitHub e do GitLab.
 
+## 0.7.0 (2026-11-27)
+
+Correções importantes e mais controle sem remover recursos: corrigido o bug da
+janela de **Propriedades** gigante em processos com cmdline/capabilities longas
+(com rolagem, quebra de linha, cache de `capsh` e filtros em Ambiente/Handles/
+Memória); novos métodos **multi-PID** no helper (`NetBlockPids`,
+`CgroupThrottlePids`, `CgroupReleasePids`) para cortar rede e limitar recursos
+de aplicativos inteiros; diálogo de cgroup lendo limites ativos + atalhos
+rápidos opcionais; seleção múltipla em **Aplicativos** e **Processos**;
+mesclagem de launchers/scopes do mesmo app; abas **Rede** (ícone/nome do app,
+portas conhecidas, cortar rede) e **Serviços** (cores e tooltips) enriquecidas;
+mini-barras de CPU/RAM na barra de status e URLs atualizadas para `Kxinha`.
+Detalhes em [`docs/releases/v0.7.0.md`](docs/releases/v0.7.0.md).
+
 ## 0.6.0 (2026-11-27)
 
 Interface humanizada para Linux: nova aba principal **Aplicativos** agrupando
