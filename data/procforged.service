@@ -1,6 +1,6 @@
 [Unit]
 Description=ProcForge — helper privilegiado (D-Bus)
-Documentation=https://github.com/gabrielmf1998/ProcForge
+Documentation=https://github.com/Kxinha/ProcForge
 
 [Service]
 Type=dbus
