@@ -2,257 +2,249 @@
 
 # ⚒️ ProcForge
 
-**Um clone do [Process Hacker / System Informer](https://systeminformer.sourceforge.io/) para Linux — nativo, respeitando as primitivas do sistema.**
+**A [Process Hacker / System Informer](https://systeminformer.sourceforge.io/)-style tool for Linux: native, built on the system's own primitives.**
 
-Não é um visualizador. É uma ferramenta de **manipulação e controle ativos** do sistema em tempo real: matar, suspender, congelar, reescrever memória, injetar bibliotecas, estrangular CPU/RAM/disco, fechar descritores alheios, rastrear com eBPF e mais — tudo sobre APIs estáveis do Linux (`procfs`, `pidfd`, `ptrace`, `process_vm_*`, `cgroups v2`, `netlink`, `eBPF`), com GUI Qt6 / KDE Frameworks 6 em **Wayland puro**.
+It is not a viewer. It is a tool for **actively manipulating and controlling** the system in real time: kill, suspend, freeze, rewrite memory, inject libraries, throttle CPU/RAM/disk, close other processes' descriptors, trace with eBPF and more, all on stable Linux APIs (`procfs`, `pidfd`, `ptrace`, `process_vm_*`, `cgroups v2`, `netlink`, `eBPF`), with a Qt6 / KDE Frameworks 6 GUI running on **pure Wayland**.
 
-![Tema Clássico (Process Hacker)](docs/img/procforge-classic.png)
+![Classic theme (Process Hacker)](docs/img/procforge-classic.png)
 
 </div>
 
-> ⚠️ **Aviso.** O ProcForge dá a você poder real sobre processos em execução: escrever na memória de outro programa, injetar código, fechar travas, limitar recursos e matar árvores inteiras. Use **na sua própria máquina** e com responsabilidade. Toda ação privilegiada (uid alheio / root) passa por um diálogo do **polkit**; a GUI **nunca** roda como root.
+> ⚠️ **Warning.** ProcForge gives you real power over running processes: writing to another program's memory, injecting code, closing locks, limiting resources and killing whole process trees. Use it **on your own machine** and responsibly. Every privileged action (another uid / root) goes through a **polkit** dialog; the GUI **never** runs as root.
 
 ---
 
-## Índice
+## Contents
 
-- [Por que existe](#por-que-existe)
-- [Capturas de tela](#capturas-de-tela)
-- [Funcionalidades](#funcionalidades)
-- [Instalação](#instalação)
-  - [Instalação num comando (curl)](#instalação-num-comando-curl)
-  - [Pacote RPM (Fedora / Nobara / Bazzite)](#pacote-rpm-fedora--nobara--bazzite)
-  - [Pacote .deb (Debian / Ubuntu)](#pacote-deb-debian--ubuntu)
-  - [Pacote Arch Linux (PKGBUILD)](#pacote-arch-linux-pkgbuild)
-  - [AppImage (qualquer distro com KDE Plasma)](#appimage-qualquer-distro-com-kde-plasma)
-  - [A partir do código-fonte](#a-partir-do-código-fonte)
-  - [Atualizações](#atualizações)
-- [Requisitos](#requisitos)
-- [Arquitetura e segurança](#arquitetura-e-segurança)
-- [Como usar](#como-usar)
-- [Idiomas e temas](#idiomas-e-temas)
-- [Estado do projeto](#estado-do-projeto)
-- [Licença e créditos](#licença-e-créditos)
+- [Why it exists](#why-it-exists)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Installation](#installation)
+  - [One-command install (curl)](#one-command-install-curl)
+  - [RPM package (Fedora / Nobara / Bazzite)](#rpm-package-fedora--nobara--bazzite)
+  - [.deb package (Debian / Ubuntu)](#deb-package-debian--ubuntu)
+  - [Arch Linux package (PKGBUILD)](#arch-linux-package-pkgbuild)
+  - [AppImage (any distro with KDE Plasma)](#appimage-any-distro-with-kde-plasma)
+  - [From source](#from-source)
+  - [Updates](#updates)
+- [Requirements](#requirements)
+- [Architecture and security](#architecture-and-security)
+- [Usage](#usage)
+- [Languages and themes](#languages-and-themes)
+- [Project status](#project-status)
+- [License and credits](#license-and-credits)
 
 ---
 
-## Por que existe
+## Why it exists
 
-No Windows, o Process Hacker precisa de um **driver em kernel mode** porque o SO nega ao usuário esse nível de manipulação. No Linux, esse poder **já é do usuário no espaço de usuário** — está só espalhado e cru entre `kill`, `gdb`, `scanmem`, `renice`, `ss`, `nsenter`, `bpftrace`. O ProcForge não conquista acesso: ele dá **uma interface gráfica coerente e ação direta** a esse poder, e em vários pontos **vai além** do que o Process Hacker jamais conseguiu no Windows (cgroups como bisturi de recursos, eBPF por processo, namespaces/containers, janelas via KWin scripting).
+On Windows, Process Hacker needs a **kernel-mode driver** because the OS denies users this level of control. On Linux, that power **already belongs to the user, in user space**; it is just scattered and raw across `kill`, `gdb`, `scanmem`, `renice`, `ss`, `nsenter` and `bpftrace`. ProcForge doesn't gain access: it gives that power **one coherent GUI and direct actions**, and in several places it **goes further** than Process Hacker ever could on Windows (cgroups as a resource scalpel, per-process eBPF, namespaces/containers, window control via KWin scripting).
 
-## Capturas de tela
+## Screenshots
 
-| Tema Clássico (cara do Process Hacker) | Tema escuro (Breeze) |
+| Classic theme (Process Hacker look) | Dark theme (Breeze) |
 |---|---|
-| ![clássico](docs/img/procforge-classic.png) | ![escuro](docs/img/procforge-dark.png) |
+| ![classic](docs/img/procforge-classic.png) | ![dark](docs/img/procforge-dark.png) |
 
-| Inspetor de propriedades (7 abas) | Aba de Serviços (systemd) |
+| Properties inspector (7 tabs) | Services tab (systemd) |
 |---|---|
-| ![propriedades](docs/img/procforge-properties.png) | ![serviços](docs/img/procforge-services.png) |
+| ![properties](docs/img/procforge-properties.png) | ![services](docs/img/procforge-services.png) |
 
-## Funcionalidades
+## Features
 
-**Aba Aplicativos (interface humanizada)**
-- Agrupamento automático dos **aplicativos abertos** no Linux (usando `cgroups v2` do systemd, `.desktop` XDG/Flatpak/Snap, AppImages e Wine/Proton) com nome amigável, ícone real, uso somado de CPU/memória/disco e barras visuais discretas.
-- **Barra de controle direto** no rodapé: focar janela (Wayland/KWin multi-PID), pausar/retomar todo o aplicativo, cortar/restabelecer rede, limitar recursos, fechar, forçar encerramento e acesso rápido a propriedades/prioridade/scanner.
-- Expanda qualquer aplicativo para ver seus subprocessos com papéis legíveis (*Processo principal*, *Aba / Renderização*, *Processo gráfico (GPU)*, etc.) ou alterne entre **Aplicativos**, **Apps + Segundo plano** e **Todos**.
+**Applications tab (human-friendly view)**
+- Automatic grouping of **open applications** (using systemd's `cgroups v2`, XDG/Flatpak/Snap `.desktop` files, AppImages and Wine/Proton) with a friendly name, the real icon, combined CPU/memory/disk usage and subtle usage bars.
+- **Direct control bar** at the bottom: focus window (Wayland/KWin, multi-PID), pause/resume the whole app, cut/restore its network, limit resources, close, force quit, and quick access to properties/priority/scanner.
+- Expand any application to see its subprocesses with readable roles (*Main process*, *Tab / Renderer*, *GPU process*, etc.), or switch between **Applications**, **Apps + Background** and **All**.
 
-**Lista de processos**
-- Alternância em um clique entre **Lista simples** (plana, ordenável globalmente por CPU/RAM) e **Árvore (PID)** ao vivo com atualização **quase instantânea** via eventos `cn_proc`, além de filtros rápidos (**Meus processos**, **Todos**, **Serviços**, **Sistema**, **Ocultar threads do kernel**) e painel inferior de detalhes recolhível.
-- Colunas do Process Hacker (Nome, PID, CPU, I/O total, Bytes privados, Usuário, Descrição), com **cores por categoria** (verde=serviço, rosa=root, ciano=seu, cinza=suspenso, amarelo=kernel, flash verde=novo) e **ícone por processo** (ícone real do app via `.desktop`, com fallback de sistema).
-- **Colunas opcionais** (PID pai, threads, estado, nice, memória virtual, tempo de CPU, iniciado em, leitura e escrita de disco): clique direito no cabeçalho para escolher; ordem e larguras ficam salvas. Processos que acabaram de sair ficam **em vermelho por 1,5 s**.
-- **Busca** por nome, linha de comando, usuário ou PID, com `user:nome` (só um usuário) e `pid:N` (um PID exato). **Salvar lista** (Ctrl+S) em TXT indentado ou CSV.
-- Busca/filtro, ordenação, e **inspetor de propriedades** (duplo-clique): abas **Geral, Estatísticas** (ao vivo), **Threads** (suspender por thread), **Token** (uid/gid, *capabilities* decodificadas, seccomp, SELinux), **Ambiente**, **Handles** (fds), **Memória** (maps).
+**Process list**
+- One-click switch between a **flat list** (globally sortable by CPU/RAM) and a live **PID tree** with **near-instant** updates via `cn_proc` events, plus quick filters (**My processes**, **All**, **Services**, **System**, **Hide kernel threads**) and a collapsible details pane.
+- Process Hacker columns (Name, PID, CPU, total I/O, Private bytes, User, Description) with **category colors** (green = service, pink = root, cyan = yours, gray = suspended, yellow = kernel, green flash = new) and a **per-process icon** (the app's real icon via `.desktop`, with a system fallback).
+- **Optional columns** (parent PID, threads, state, nice, virtual memory, CPU time, start time, disk reads and writes): right-click the header to choose; order and widths are saved. Processes that just exited stay **red for 1.5 s**.
+- **Search** by name, command line, user or PID, with `user:name` (one user) and `pid:N` (exact PID). **Save list** (Ctrl+S) as indented TXT or CSV.
+- Search/filter, sorting and a **properties inspector** (double-click) with tabs **General, Statistics** (live), **Threads** (per-thread suspend), **Token** (uid/gid, decoded *capabilities*, seccomp, SELinux), **Environment**, **Handles** (fds) and **Memory** (maps).
 
-**Manipulação de processos**
-- Sinais graduados (TERM/KILL/STOP/CONT/…) via **pidfd** (imune a reuso de PID).
-- Suspender/retomar, **matar árvore inteira**, renice, afinidade de CPU.
-- Submenu **Prioridade** (Alta, Acima do normal, Normal, Abaixo do normal, Ociosa, Personalizada), **ir para o processo pai**, **abrir local do arquivo** e **copiar** PID/nome/linha de comando/caminho/linha inteira. Confirmação antes de terminar ou matar (processos do sistema sempre perguntam).
-- **Escalonamento** (SCHED_OTHER/BATCH/IDLE/FIFO/RR), **ionice**, **prlimit** ao vivo.
-- **Suspender/retomar uma thread individual** (ptrace por TID).
-- **Executar como…** (Run as): **cria um novo processo** como outro usuário, com diretório de trabalho, *nice* e afinidade — o ProcForge não só manipula o que existe, ele **cria e controla** processos.
+**Process manipulation**
+- Graded signals (TERM/KILL/STOP/CONT/…) via **pidfd** (immune to PID reuse).
+- Suspend/resume, **kill the whole tree**, renice, CPU affinity.
+- **Priority** submenu (High, Above normal, Normal, Below normal, Idle, Custom), **go to parent process**, **open file location** and **copy** PID/name/command line/path/whole row. Confirmation before terminating or killing (system processes always ask).
+- **Scheduling policy** (SCHED_OTHER/BATCH/IDLE/FIFO/RR), **ionice** and live **prlimit**.
+- **Suspend/resume a single thread** (ptrace by TID).
+- **Run as…**: **starts a new process** as another user, with working directory, *nice* and affinity. ProcForge doesn't just manipulate what exists; it **creates and controls** processes.
 
-**Memória (estilo Cheat Engine / scanmem)**
-- Scanner de valor com busca exata, **refinamento** (mudou/não mudou/aumentou/diminuiu/…), **congelamento de valor** (reescrita em loop) e **editor hexadecimal**.
-- Leitura/escrita via `process_vm_readv/writev`.
-- **Manipulação de páginas** (o "Protect…/Free" do PH): **alocar** (`mmap`), **mudar proteção R/W/X** (`mprotect`) e **liberar** (`munmap`) regiões do alvo — executado *dentro* do processo por chamada remota de função libc via ptrace.
+**Memory (Cheat Engine / scanmem style)**
+- Value scanner with exact search, **refinement** (changed/unchanged/increased/decreased/…), **value freezing** (looped rewrite) and a **hex editor**.
+- Reads/writes via `process_vm_readv/writev`.
+- **Page manipulation** (Process Hacker's "Protect…/Free"): **allocate** (`mmap`), **change R/W/X protection** (`mprotect`) and **free** (`munmap`) regions in the target, executed *inside* the process through a remote libc call via ptrace.
 
-**Injeção e descritores**
-- **Injeção de biblioteca** (`dlopen` forçado via ptrace) — a "injeção de DLL" do Linux.
-- Aba de **descritores**: fechar um fd de outro processo (injeta `close()`), o truque do *singleton*, e **salvar uma cópia do arquivo** aberto via `pidfd_getfd` (recupera até arquivo apagado que o processo ainda segura).
-- **Localizar handles ou DLLs** (Hacker › Localizar handles ou DLLs): procura um texto nos fds e nos mapas de memória de todos os processos, em segundo plano.
+**Injection and descriptors**
+- **Library injection** (forced `dlopen` via ptrace), Linux's "DLL injection".
+- **Descriptors** tab: close another process's fd (injects `close()`), the *singleton* trick, and **save a copy of an open file** via `pidfd_getfd` (recovers even deleted files the process still holds).
+- **Find handles or DLLs** (Hacker › Find handles or DLLs): searches for a string in the fds and memory maps of every process, in the background.
 
-**cgroup-bisturi (além do Windows)**
-- Limite **ao vivo** de **CPU %, RAM, PIDs e I/O de disco** de um processo, sem reiniciá-lo. Restaura ao scope de origem ao remover.
-- **Cortar/restabelecer toda a rede de um processo** (menu de contexto): útil pra diagnosticar se um app se comporta diferente sem internet, sem precisar desconectar a máquina inteira. DROP via `iptables`/`ip6tables` casando pelo cgroup do processo — reaproveita o mesmo cgroup do limite de recursos quando os dois estão ativos.
+**cgroup scalpel (beyond Windows)**
+- **Live** limits on a process's **CPU %, RAM, PIDs and disk I/O**, without restarting it. Restores the original scope when removed.
+- **Cut/restore all network access for a process** (context menu): handy for checking whether an app behaves differently offline without disconnecting the whole machine. DROP via `iptables`/`ip6tables` matching the process's cgroup; it reuses the resource-limit cgroup when both are active.
 
-**eBPF, namespaces e janelas**
-- **eBPF por processo** (via bpftrace): contagem de syscalls, arquivos abertos, conexões TCP.
-- **Namespaces/containers**: inspeção de `/proc/PID/ns` e **rodar um comando dentro** dos namespaces do alvo (`setns`).
-- **Janelas** (Wayland): trazer para frente, minimizar, restaurar, fechar via **KWin scripting**.
+**eBPF, namespaces and windows**
+- **Per-process eBPF** (via bpftrace): syscall counts, opened files, TCP connections.
+- **Namespaces/containers**: inspect `/proc/PID/ns` and **run a command inside** the target's namespaces (`setns`).
+- **Windows** (Wayland): raise, minimize, restore and close via **KWin scripting**.
 
-**Abas de sistema**
-- **Serviços** (systemd) do **sistema ou do usuário**: iniciar/parar/reiniciar/recarregar, **habilitar/desabilitar**, **mascarar/desmascarar**, status/journal, filtro e "Só ativos" (falhos em vermelho).
-- **Rede** (`ss`), com filtro e "Só portas abertas": matar o dono da conexão, **fechar a conexão** (`ss -K`), ir para o processo. Seção **"Processos com a rede cortada"**: lista com ícone/nome/PID/caminho de cada processo com a internet cortada agora, com opção de restabelecer — some sozinha quando não há nenhum.
-- **Disco**: throughput por dispositivo.
-- **Informação do sistema** (Ctrl+I): gráficos ao vivo de CPU (total e por núcleo), RAM e swap, disco e rede.
+**System tabs**
+- **Services** (systemd), **system or user**: start/stop/restart/reload, **enable/disable**, **mask/unmask**, status/journal, filter and "Active only" (failed in red).
+- **Network** (`ss`), with filter and "Listening ports only": kill the connection's owner, **close the connection** (`ss -K`), go to the process. A **"Processes with network cut"** section lists every process whose internet is currently cut (icon/name/PID/path), with an option to restore; it disappears when there are none.
+- **Disk**: throughput per device.
+- **System information** (Ctrl+I): live charts for CPU (total and per core), RAM and swap, disk and network.
 
 **Interface**
-- Qt6 / KDE Frameworks 6, **Wayland puro**, **pt-BR e en_US**, temas **Sistema / Claro / Escuro / Clássico (Process Hacker)**, tabelas ordenáveis e estáveis (sem "pulo" ao atualizar).
-- **Ícone na bandeja do sistema**: reabrir a janela (fechar só minimiza), **verificar atualizações** e alternar **iniciar com o sistema** (entrada XDG autostart).
-- **Atualização dentro do app**: veja [Atualizações](#atualizações).
-- **Intervalo de atualização** com opção **Parar (manual)** — desliga o polling e os rescans por evento em tempo real, só atualiza no F5. Com o intervalo ativo, eventos em tempo real (cn_proc) respeitam o valor escolhido como piso, em vez de disparar rescans soltos toda hora num sistema ocupado.
+- Qt6 / KDE Frameworks 6, **pure Wayland**, **en_US and pt_BR**, **System / Light / Dark / Classic (Process Hacker)** themes, stable sortable tables (no "jumping" on refresh).
+- **System tray icon**: reopen the window (closing only minimizes), **check for updates** and toggle **start with the system** (XDG autostart entry).
+- **In-app updates**: see [Updates](#updates).
+- **Refresh interval** with a **Pause (manual)** option that turns off polling and real-time event rescans and only refreshes on F5. With an interval set, real-time events (cn_proc) use it as a floor instead of triggering stray rescans all the time on a busy system.
 
-## Instalação
+## Installation
 
-### Instalação num comando (curl)
+### One-command install (curl)
 
-Cola num terminal Linux (Fedora / Nobara, Arch e derivados, Debian 13+ / Ubuntu 24.10+). O script instala as dependências que faltam, compila e instala a GUI e o atualizador (no seu usuário) e o helper privilegiado (via `sudo` ou `pkexec`):
+Paste into a Linux terminal (Fedora / Nobara, Arch and derivatives, Debian 13+ / Ubuntu 24.10+). The script installs missing dependencies, builds and installs the GUI and the updater (for your user) and the privileged helper (via `sudo` or `pkexec`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Kxinha/ProcForge/main/install.sh | bash
 ```
 
-Alternativa pelo GitLab:
+Alternative via GitLab:
 
 ```bash
 curl -fsSL https://gitlab.com/kxinha/ProcForge/-/raw/main/install.sh | bash
 ```
 
-Depois é só abrir **ProcForge** no menu, ou rodar `procforge`.
+Then open **ProcForge** from the menu, or run `procforge`.
 
-### Pacote RPM (Fedora / Nobara / Bazzite)
+### RPM package (Fedora / Nobara / Bazzite)
 
-Baixe o `.rpm` da página de [Releases](https://github.com/Kxinha/ProcForge/releases) e:
+Download the `.rpm` from [Releases](https://github.com/Kxinha/ProcForge/releases) and:
 
 ```bash
-# Fedora / Nobara (tradicional)
+# Fedora / Nobara (traditional)
 sudo dnf install ./procforge-*.rpm
 
-# Bazzite e outros atômicos (rpm-ostree) — requer reboot
+# Bazzite and other atomic variants (rpm-ostree), requires a reboot
 rpm-ostree install ./procforge-*.rpm && systemctl reboot
 ```
 
-A spec fica em [`packaging/procforge.spec`](packaging/procforge.spec); para gerar o `.rpm` você mesmo:
+The spec lives in [`packaging/procforge.spec`](packaging/procforge.spec); to build the `.rpm` yourself:
 
 ```bash
-rpmbuild -ba packaging/procforge.spec   # com o tarball procforge-<versão>.tar.gz em ~/rpmbuild/SOURCES
+rpmbuild -ba packaging/procforge.spec   # with the procforge-<version>.tar.gz tarball in ~/rpmbuild/SOURCES
 ```
 
-### Pacote .deb (Debian / Ubuntu)
+### .deb package (Debian / Ubuntu)
 
-Baixe o `.deb` da página de [Releases](https://github.com/Kxinha/ProcForge/releases) e:
+Download the `.deb` from [Releases](https://github.com/Kxinha/ProcForge/releases) and:
 
 ```bash
 sudo apt install ./procforge_*_amd64.deb
 ```
 
-Empacotamento em [`debian/`](debian/) (padrão debhelper/dpkg-buildpackage). Requer uma versão do
-Debian/Ubuntu com **KDE Frameworks 6** nos repositórios (Debian 13 "trixie"+, Ubuntu 24.10+); em
-versões mais antigas (sem KF6) use o AppImage. Para gerar o `.deb` você mesmo:
+Packaging lives in [`debian/`](debian/) (standard debhelper/dpkg-buildpackage). It needs a Debian/Ubuntu release with **KDE Frameworks 6** in its repositories (Debian 13 "trixie"+, Ubuntu 24.10+); on older releases (without KF6) use the AppImage. To build the `.deb` yourself:
 
 ```bash
-sudo apt build-dep .   # ou instale as Build-Depends listadas em debian/control
+sudo apt build-dep .   # or install the Build-Depends listed in debian/control
 dpkg-buildpackage -b -uc -us
 ```
 
-### Pacote Arch Linux (PKGBUILD)
+### Arch Linux package (PKGBUILD)
 
-`PKGBUILD` em [`packaging/PKGBUILD`](packaging/PKGBUILD):
+`PKGBUILD` in [`packaging/PKGBUILD`](packaging/PKGBUILD):
 
 ```bash
 cd packaging
-makepkg -si   # compila e instala; pede sudo só para os pacotes de dependência
+makepkg -si   # builds and installs; only asks for sudo for dependency packages
 ```
 
-### AppImage (qualquer distro com KDE Plasma)
+### AppImage (any distro with KDE Plasma)
 
-Baixe o `.AppImage` da página de [Releases](https://github.com/Kxinha/ProcForge/releases):
+Download the `.AppImage` from [Releases](https://github.com/Kxinha/ProcForge/releases):
 
 ```bash
 chmod +x ProcForge-*.AppImage
 ./ProcForge-*.AppImage
 ```
 
-Não precisa instalar nada — roda em qualquer distro Linux com KDE Plasma 6 / Wayland. **Ressalva
-importante:** o AppImage empacota só a GUI (`procforge`). O helper privilegiado (`procforged`) —
-que faz sinais/renice/afinidade em processo alheio, leitura/escrita de memória, injeção, cgroups,
-namespaces e eBPF — precisa de arquivos instalados em caminhos fixos do sistema (unit systemd,
-policy do polkit, config do D-Bus) e **não cabe dentro de um AppImage portátil**. Rodar o AppImage
-sem o helper instalado dá acesso completo aos **seus próprios processos** (mesmo uid); ações sobre
-processos de outro usuário/root pedem `./install-helper.sh` (ou um dos pacotes acima) à parte.
+Nothing to install; it runs on any Linux distro with KDE Plasma 6 / Wayland. **Important caveat:** the AppImage only bundles the GUI (`procforge`). The privileged helper (`procforged`), which handles signals/renice/affinity on other users' processes, memory reads/writes, injection, cgroups, namespaces and eBPF, needs files installed at fixed system paths (systemd unit, polkit policy, D-Bus config) and **can't fit in a portable AppImage**. Without the helper, the AppImage gives full access to **your own processes** (same uid); actions on other users'/root processes need `./install-helper.sh` (or one of the packages above).
 
-### A partir do código-fonte
+### From source
 
 ```bash
 git clone https://github.com/Kxinha/ProcForge.git
 cd ProcForge
-./install.sh            # instala deps, compila e instala tudo
-# ou manualmente:
+./install.sh            # installs deps, builds and installs everything
+# or manually:
 cmake -B build -G Ninja && cmake --build build
-QT_QPA_PLATFORM=wayland ./build/procforge          # rodar sem instalar
-pkexec ./install-helper.sh                          # instalar só o helper privilegiado
+QT_QPA_PLATFORM=wayland ./build/procforge          # run without installing
+pkexec ./install-helper.sh                          # install only the privileged helper
 ```
 
-### Atualizações
+### Updates
 
-**Ajuda › Verificar atualizações** mostra as notas da versão nova e instala com um clique. Por baixo, o `procforge-update` (instalado junto) descobre como o ProcForge foi instalado e atualiza do jeito certo: troca o AppImage, usa `pacman`/`dnf`/`apt` para os pacotes, ou recompila o código-fonte da release no mesmo lugar. Todo arquivo é conferido contra o `SHA256SUMS` publicado na release antes de qualquer troca; sem ele, nada é instalado. A checagem automática (ao abrir e a cada 12 h) só avisa, e pode ser desligada em Hacker › Opções.
+**Help › Check for updates** shows the new version's release notes and installs it in one click. Under the hood, `procforge-update` (installed alongside) figures out how ProcForge was installed and updates it the right way: it swaps the AppImage, uses `pacman`/`dnf`/`apt` for packages, or rebuilds the release source in place. Every file is checked against the `SHA256SUMS` published with the release before anything is replaced; without it, nothing is installed. The automatic check (at startup and every 12 h) only notifies, and can be turned off in Hacker › Options.
 
-Pelo terminal:
+From the terminal:
 
 ```bash
-procforge-update --check     # mostra a versão instalada e a última
-procforge-update             # atualiza (pergunta antes)
-procforge-update --version 0.5.0   # instala uma versão específica
+procforge-update --check           # shows the installed and latest versions
+procforge-update                   # updates (asks first)
+procforge-update --version 0.5.0   # installs a specific version
 ```
 
-## Requisitos
+## Requirements
 
-**Para compilar** (o `install.sh` instala tudo via `dnf`, `pacman` ou `apt`; nomes abaixo do Fedora):
+**To build** (`install.sh` installs everything via `dnf`, `pacman` or `apt`; Fedora package names below):
 
 - `cmake` (≥ 3.20), `ninja-build`, `gcc-c++` (C++20), `extra-cmake-modules`, `gettext`
 - Qt6: `qt6-qtbase-devel`
 - KF6: `kf6-kcoreaddons-devel`, `kf6-ki18n-devel`, `kf6-kwidgetsaddons-devel`
 
-**Em execução:**
+**At runtime:**
 
-- **KDE Plasma 6 em Wayland** (o controle de janelas usa o KWin scripting) e Qt6/KF6.
-- `polkit` (autorização das ações privilegiadas) e `systemd` (ativação do helper).
-- Para funcionalidades específicas: `bpftrace` (eBPF), `iproute` (`ss`, aba Rede), `util-linux` (`nsenter`), `libcap` (`capsh`, aba Token).
-- **Opcional:** `rust` + `cargo` — se presentes na hora de compilar, o núcleo de leitura/escrita de memória do helper é construído em **Rust** (memória segura). Sem eles, usa o caminho em C++ (idêntico em função).
+- **KDE Plasma 6 on Wayland** (window control uses KWin scripting) and Qt6/KF6.
+- `polkit` (authorizing privileged actions) and `systemd` (helper activation).
+- For specific features: `bpftrace` (eBPF), `iproute` (`ss`, Network tab), `util-linux` (`nsenter`), `libcap` (`capsh`, Token tab).
+- **Optional:** `rust` + `cargo`. If present at build time, the helper's memory read/write core is built in **Rust** (memory-safe). Without them, it uses the C++ path (functionally identical).
 
-## Arquitetura e segurança
+## Architecture and security
 
-Dois binários, um barramento, **política por poder concedido**:
+Two binaries, one bus, **policy per granted power**:
 
-- **`procforge`** — a GUI, roda **como você, sem privilégio**. Faz o caminho rápido direto (mesmo uid); no `EPERM` ou ação intrinsecamente privilegiada, chama o helper por D-Bus (**assíncrono** — a janela não congela no diálogo de senha).
-- **`procforged`** — helper D-Bus de sistema, **ativado sob demanda**, roda como root e **reduz imediatamente para capabilities mínimas + seccomp** (sandbox da unit systemd). Idle-exit. **Cada método = uma action polkit distinta** (matar-alheio, escrever-memória, fechar-fd, injetar-lib… são autorizações separadas). Valida identidade do alvo por `(pid, starttime)` (anti-reuso) e audita tudo no journald.
+- **`procforge`**: the GUI, runs **as you, unprivileged**. It takes the fast path directly (same uid); on `EPERM` or an inherently privileged action, it calls the helper over D-Bus (**asynchronously**, so the window doesn't freeze on the password dialog).
+- **`procforged`**: a system D-Bus helper, **activated on demand**, runs as root and **immediately drops to minimal capabilities + seccomp** (systemd unit sandbox). Exits when idle. **Each method is a separate polkit action** (kill-other, write-memory, close-fd, inject-lib… are separate authorizations). It validates the target's identity by `(pid, starttime)` (anti-reuse) and audits everything to journald.
 
-O split resolve a segurança de memória de forma limpa: quem escreve na memória alheia é o **helper**, que não tem Qt — pode ser (e é, quando há toolchain) **Rust puro**, exatamente onde a garantia paga.
+The split solves memory safety cleanly: whatever writes into another process's memory is the **helper**, which has no Qt, so it can be (and, when the toolchain is present, is) **pure Rust**, exactly where that guarantee pays off.
 
-## Como usar
+## Usage
 
-- **Botão direito** num processo: sinais, suspender, matar árvore, prioridade/afinidade/escalonamento, **Scanner de memória**, **Injetar biblioteca**, **Limitar recursos (cgroup)**, **eBPF**, **Namespaces**, **Janela**, **Propriedades**.
-- **Duplo-clique** ou **Enter**: abre o inspetor de **Propriedades** (7 abas).
-- **Atalhos**: Del termina, Shift+Del mata a árvore, Ctrl+C copia a linha, Ctrl+P vai para o pai, Ctrl+K ou Ctrl+F vai para a busca, Ctrl+I abre a informação do sistema, Ctrl+S salva a lista, F5 atualiza.
-- **Abas** no topo: Processos, Serviços, Rede, Disco.
-- Ações em processos de **outro usuário/root** disparam o **diálogo do polkit**.
-- **Fechar a janela** minimiza para a **bandeja** (não encerra o ProcForge); **Sair** é que fecha de verdade — pelo menu Hacker ou pelo menu do ícone na bandeja.
+- **Right-click** a process: signals, suspend, kill tree, priority/affinity/scheduling, **Memory scanner**, **Inject library**, **Limit resources (cgroup)**, **eBPF**, **Namespaces**, **Window**, **Properties**.
+- **Double-click** or **Enter**: opens the **Properties** inspector (7 tabs).
+- **Shortcuts**: Del terminates, Shift+Del kills the tree, Ctrl+C copies the row, Ctrl+P goes to the parent, Ctrl+K or Ctrl+F jumps to search, Ctrl+I opens system information, Ctrl+S saves the list, F5 refreshes.
+- **Tabs** at the top: Processes, Services, Network, Disk.
+- Actions on **another user's/root** processes trigger the **polkit dialog**.
+- **Closing the window** minimizes to the **tray** (ProcForge keeps running); **Quit** really exits, from the Hacker menu or the tray icon menu.
 
-## Idiomas e temas
+## Languages and themes
 
-- **Ver › Idioma**: Automático / Português (Brasil) / English (US) — reinicia para aplicar.
-- **Ver › Tema**: Sistema (Breeze) / Claro / Escuro / **Clássico (Process Hacker)** — ao vivo. O tema Clássico reproduz o visual do Process Hacker do Windows.
-- Também em **Hacker › Opções**.
+- **View › Language**: Automatic / Português (Brasil) / English (US); restart to apply.
+- **View › Theme**: System (Breeze) / Light / Dark / **Classic (Process Hacker)**, applied live. The Classic theme reproduces Process Hacker's look on Windows.
+- Also available in **Hacker › Options**.
 
-## Estado do projeto
+## Project status
 
-Projeto pessoal, funcional e em evolução. Fases 0→4 completas (lista de processos e manipulação, helper D-Bus + polkit, scanner de memória, injeção + cgroup + eBPF + namespaces + cn_proc + janelas), mais ícone de bandeja com verificação de atualização e autostart, e empacotamento para RPM/.deb/Arch/AppImage. Débitos técnicos e ideias em [`docs/STATUS.md`](docs/STATUS.md). Histórico em [`CHANGELOG.md`](CHANGELOG.md) e notas de cada versão em [`docs/releases/`](docs/releases/).
+A personal project, working and evolving. Phases 0→4 are done (process list and manipulation, D-Bus helper + polkit, memory scanner, injection + cgroup + eBPF + namespaces + cn_proc + windows), plus a tray icon with update checks and autostart, and packaging for RPM/.deb/Arch/AppImage. Technical debt and ideas in [`docs/STATUS.md`](docs/STATUS.md). History in [`CHANGELOG.md`](CHANGELOG.md) and per-version notes in [`docs/releases/`](docs/releases/) (in Portuguese).
 
-**Testes:** `ctest --test-dir build` roda testes de unidade, ações reais contra apps falsos (`tests/fake/fakeapp.cpp`, nunca processos seus), a GUI inteira em modo offscreen e o atualizador contra um servidor de releases falso. O CI roda tudo em Arch, Fedora e Debian a cada push. Como publicar uma versão: [`docs/RELEASING.md`](docs/RELEASING.md).
+**Tests:** `ctest --test-dir build` runs unit tests, real actions against fake apps (`tests/fake/fakeapp.cpp`, never your own processes), the whole GUI in offscreen mode and the updater against a fake release server. CI runs everything on Arch, Fedora and Debian on every push. How to publish a release: [`docs/RELEASING.md`](docs/RELEASING.md).
 
-## Licença e créditos
+## License and credits
 
-- **Licença:** [GPL-3.0-or-later](LICENSE). Código **original**, escrito para Linux.
-- **Inspiração:** [Process Hacker / System Informer](https://systeminformer.sourceforge.io/) (Wen Jia Liu / winsiderss), sob GPL — um projeto excelente. O ProcForge **não** é afiliado nem contém código dele; é uma reimplementação independente, traduzindo a filosofia da ferramenta para as primitivas nativas do Linux.
-- Construído com **Qt6** e **KDE Frameworks 6**.
+- **License:** [GPL-3.0-or-later](LICENSE). **Original** code, written for Linux.
+- **Inspiration:** [Process Hacker / System Informer](https://systeminformer.sourceforge.io/) (Wen Jia Liu / winsiderss), GPL, an excellent project. ProcForge is **not** affiliated with it and contains none of its code; it is an independent reimplementation that translates the tool's philosophy to native Linux primitives.
+- Built with **Qt6** and **KDE Frameworks 6**.
