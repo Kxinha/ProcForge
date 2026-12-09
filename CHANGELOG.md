@@ -3,6 +3,13 @@
 As notas completas de cada versão ficam em [`docs/releases/`](docs/releases/) e são
 as mesmas publicadas nas releases do GitHub e do GitLab.
 
+## 0.7.1 (2026-12-09)
+
+O botão X agora fecha o ProcForge de verdade por padrão. Manter na bandeja ao
+fechar virou a opção *"Ao fechar a janela (X), manter o ProcForge na bandeja em
+vez de sair"* em **Arquivo › Opções**.
+Detalhes em [`docs/releases/v0.7.1.md`](docs/releases/v0.7.1.md).
+
 ## 0.7.0 (2026-11-27)
 
 Correções importantes e mais controle sem remover recursos: corrigido o bug da

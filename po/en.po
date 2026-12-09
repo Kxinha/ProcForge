@@ -3,6 +3,765 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: en\n"
 
+msgid "Helper privilegiado não instalado. Rode: ./install-helper.sh"
+msgstr "Privileged helper not installed. Run: ./install-helper.sh"
+
+msgid "Autorização negada pelo polkit."
+msgstr "Authorization denied by polkit."
+
+msgid "Nenhum processo informado."
+msgstr "No process specified."
+
+msgid "Aplicativos"
+msgstr "Applications"
+
+msgid "Processos"
+msgstr "Processes"
+
+msgid "Serviços"
+msgstr "Services"
+
+msgid "Rede"
+msgstr "Network"
+
+msgid "Disco"
+msgstr "Disk"
+
+msgid "CPU: %1%"
+msgstr "CPU: %1%"
+
+msgid "Lista simples"
+msgstr "Flat list"
+
+msgid "Lista plana: ordenar por CPU ou Memória coloca os processos mais pesados direto no topo."
+msgstr "Flat list: sorting by CPU or Memory puts the heaviest processes right at the top."
+
+msgid "Árvore (PID)"
+msgstr "Tree (PID)"
+
+msgid "Árvore clássica de processos por processo pai (PPID)."
+msgstr "Classic process tree by parent PID (PPID)."
+
+msgid "Meus processos"
+msgstr "My processes"
+
+msgid "Todos"
+msgstr "All"
+
+msgid "Sistema"
+msgstr "System"
+
+msgid "Ocultar threads do kernel"
+msgstr "Hide kernel threads"
+
+msgid "Detalhes (FDs / Mapas)"
+msgstr "Details (FDs / Maps)"
+
+msgid "Mostra ou oculta o painel inferior de descritores abertos e bibliotecas mapeadas."
+msgstr "Shows or hides the lower panel of open descriptors and mapped libraries."
+
+msgid "&Arquivo"
+msgstr "&File"
+
+msgid "Executar..."
+msgstr "Run..."
+
+msgid "Executar como..."
+msgstr "Run as..."
+
+msgid "Localizar arquivos abertos / bibliotecas..."
+msgstr "Find open files / libraries..."
+
+msgid "Informação do sistema..."
+msgstr "System information..."
+
+msgid "Salvar lista de processos..."
+msgstr "Save process list..."
+
+msgid "Opções..."
+msgstr "Options..."
+
+msgid "Sair"
+msgstr "Quit"
+
+msgid "&Ver"
+msgstr "&View"
+
+msgid "Atualizar"
+msgstr "Refresh"
+
+msgid "Intervalo de atualização"
+msgstr "Update interval"
+
+msgid "0,5 s"
+msgstr "0.5 s"
+
+msgid "1 s"
+msgstr "1 s"
+
+msgid "2 s"
+msgstr "2 s"
+
+msgid "5 s"
+msgstr "5 s"
+
+msgid "Parar (manual)"
+msgstr "Stop (manual)"
+
+msgid "Expandir tudo"
+msgstr "Expand all"
+
+msgid "Recolher tudo"
+msgstr "Collapse all"
+
+msgid "Escolher colunas..."
+msgstr "Choose columns..."
+
+msgid "Tema"
+msgstr "Theme"
+
+msgid "Sistema (Breeze)"
+msgstr "System (Breeze)"
+
+msgid "Claro"
+msgstr "Light"
+
+msgid "Escuro"
+msgstr "Dark"
+
+msgid "Clássico (Process Hacker)"
+msgstr "Classic (Process Hacker)"
+
+msgid "Idioma / Language"
+msgstr "Language / Idioma"
+
+msgid "Automático (sistema)"
+msgstr "Automatic (system)"
+
+msgid "O idioma muda ao reiniciar o ProcForge. Reiniciar agora?"
+msgstr "The language changes when ProcForge restarts. Restart now?"
+
+msgid "Idioma"
+msgstr "Language"
+
+msgid "Reiniciar"
+msgstr "Restart"
+
+msgid "&Ferramentas"
+msgstr "&Tools"
+
+msgid "Scanner de memória..."
+msgstr "Memory scanner..."
+
+msgid "Injetar biblioteca (.so)..."
+msgstr "Inject library (.so)..."
+
+msgid "Rastrear com eBPF..."
+msgstr "Trace with eBPF..."
+
+msgid "Namespaces / containers..."
+msgstr "Namespaces / containers..."
+
+msgid "Limitar recursos (cgroup)..."
+msgstr "Limit resources (cgroup)..."
+
+msgid "Escalonamento avançado..."
+msgstr "Advanced scheduling..."
+
+msgid "&Usuários"
+msgstr "&Users"
+
+msgid "Aj&uda"
+msgstr "&Help"
+
+msgid "Verificar atualizações..."
+msgstr "Check for updates..."
+
+msgid "Página do projeto"
+msgstr "Project page"
+
+msgid "Relatar um problema"
+msgstr "Report a problem"
+
+msgid "Sobre o ProcForge"
+msgstr "About ProcForge"
+
+msgid "Principal"
+msgstr "Main"
+
+msgid "Informação do sistema"
+msgstr "System information"
+
+msgid "Arquivos abertos / libs"
+msgstr "Open files / libs"
+
+msgid "Opções"
+msgstr "Options"
+
+msgid "Buscar aplicativos ou processos (Ctrl+K)"
+msgstr "Search applications or processes (Ctrl+K)"
+
+msgid "Busca por aplicativo, nome do processo, linha de comando, usuário ou PID.\nDicas: user:root filtra por usuário; pid:1234 encontra um PID exato."
+msgstr "Search by application, process name, command line, user, or PID.\nTips: user:root filters by user; pid:1234 finds an exact PID."
+
+msgid "Processo %1 não está na lista."
+msgstr "Process %1 is not in the list."
+
+msgid "Memória física: %1 (%2%)"
+msgstr "Physical memory: %1 (%2%)"
+
+msgid "Processos: %1   Threads: %2"
+msgstr "Processes: %1   Threads: %2"
+
+msgid "(sem dados)"
+msgstr "(no data)"
+
+msgid "%1  (%2 processos)"
+msgstr "%1  (%2 processes)"
+
+msgid "Executar"
+msgstr "Run"
+
+msgid "Programa e argumentos:"
+msgstr "Program and arguments:"
+
+msgid "Não consegui iniciar: %1"
+msgstr "Could not start: %1"
+
+msgid "Executar como…"
+msgstr "Run as…"
+
+msgid "argumentos (opcional)"
+msgstr "arguments (optional)"
+
+msgid "diretório de trabalho (vazio = home do usuário)"
+msgstr "working directory (empty = user's home)"
+
+msgid "CPUs, ex.: 0,1,2 (vazio = todas)"
+msgstr "CPUs, e.g. 0,1,2 (empty = all)"
+
+msgid "Programa:"
+msgstr "Program:"
+
+msgid "Argumentos:"
+msgstr "Arguments:"
+
+msgid "Usuário:"
+msgstr "User:"
+
+msgid "Dir. de trabalho:"
+msgstr "Working dir:"
+
+msgid "Prioridade (nice):"
+msgstr "Priority (nice):"
+
+msgid "Afinidade de CPU:"
+msgstr "CPU affinity:"
+
+msgid "Informe o programa a executar."
+msgstr "Enter the program to run."
+
+msgid "Não consegui executar %1:\n%2"
+msgstr "Could not run %1:\n%2"
+
+msgid "Iniciado: %1 (%2)"
+msgstr "Started: %1 (%2)"
+
+msgid "instalado (inicia sob demanda)"
+msgstr "installed (starts on demand)"
+
+msgid "não instalado"
+msgstr "not installed"
+
+msgid "<h3>ProcForge %1</h3><p>Gerenciador e manipulador ativo de aplicativos e processos para Linux.</p><p>Agrupamento inteligente de aplicativos com controle direto, além de ferramentas avançadas sobre primitivas nativas: procfs, pidfd, ptrace, process_vm_readv/writev, cgroups v2, netlink, eBPF e KWin, com helper D-Bus privilegiado e polkit por ação.</p><p>Helper: %2</p><p>Qt %3 · KDE Frameworks 6 · GPL-3.0-or-later<br>%4</p>"
+msgstr "<h3>ProcForge %1</h3><p>Active application and process manager for Linux.</p><p>Smart application grouping with direct controls, plus advanced tools built on native primitives: procfs, pidfd, ptrace, process_vm_readv/writev, cgroups v2, netlink, eBPF and KWin, with a privileged D-Bus helper and per-action polkit.</p><p>Helper: %2</p><p>Qt %3 · KDE Frameworks 6 · GPL-3.0-or-later<br>%4</p>"
+
+msgid "Intervalo de atualização:"
+msgstr "Update interval:"
+
+msgid "Atualização em tempo real (eventos cn_proc via helper)"
+msgstr "Real-time updates (cn_proc events via helper)"
+
+msgid "Verificar atualizações automaticamente (ao abrir e a cada 12 h)"
+msgstr "Check for updates automatically (at startup and every 12 h)"
+
+msgid "Ao fechar a janela (X), manter o ProcForge na bandeja em vez de sair"
+msgstr "When closing the window (X), keep ProcForge in the tray instead of quitting"
+
+msgid "Confirmar antes de terminar ou matar processos"
+msgstr "Confirm before terminating or killing processes"
+
+msgid "Tema:"
+msgstr "Theme:"
+
+msgid "Idioma / Language:"
+msgstr "Language / Idioma:"
+
+msgid "%1 processos selecionados"
+msgstr "%1 selected processes"
+
+msgid "%1 (PID %2, encerrado)"
+msgstr "%1 (PID %2, exited)"
+
+msgid "%1 (PID %2)"
+msgstr "%1 (PID %2)"
+
+msgid "Propriedades..."
+msgstr "Properties..."
+
+msgid "Janela"
+msgstr "Window"
+
+msgid "Trazer para frente"
+msgstr "Bring to front"
+
+msgid "Minimizar"
+msgstr "Minimize"
+
+msgid "Restaurar"
+msgstr "Restore"
+
+msgid "Fechar janela"
+msgstr "Close window"
+
+msgid "Fechar (SIGTERM)"
+msgstr "Close (SIGTERM)"
+
+msgid "Forçar encerramento (SIGKILL)"
+msgstr "Force quit (SIGKILL)"
+
+msgid "Matar árvore inteira"
+msgstr "Kill entire tree"
+
+msgid "Retomar (CONT)"
+msgstr "Resume (CONT)"
+
+msgid "Suspender (STOP)"
+msgstr "Suspend (STOP)"
+
+msgid "Restabelecer rede"
+msgstr "Restore network"
+
+msgid "Cortar rede (sem internet)"
+msgstr "Cut network (no internet)"
+
+msgid "Desempenho e recursos"
+msgstr "Performance & resources"
+
+msgid "Prioridade"
+msgstr "Priority"
+
+msgid "Alta (nice -10)"
+msgstr "High (nice -10)"
+
+msgid "Acima do normal (nice -5)"
+msgstr "Above normal (nice -5)"
+
+msgid "Normal (nice 0)"
+msgstr "Normal (nice 0)"
+
+msgid "Abaixo do normal (nice 5)"
+msgstr "Below normal (nice 5)"
+
+msgid "Ociosa (nice 19)"
+msgstr "Idle (nice 19)"
+
+msgid "Personalizada..."
+msgstr "Custom..."
+
+msgid "Afinidade de CPU..."
+msgstr "CPU affinity..."
+
+msgid "Remover limites (cgroup)"
+msgstr "Remove limits (cgroup)"
+
+msgid "Limites (prlimit)..."
+msgstr "Limits (prlimit)..."
+
+msgid "Ferramentas avançadas"
+msgstr "Advanced tools"
+
+msgid "Threads (suspender/retomar)..."
+msgstr "Threads (suspend/resume)..."
+
+msgid "Enviar sinal"
+msgstr "Send signal"
+
+msgid "Ir para o processo pai"
+msgstr "Go to parent process"
+
+msgid "Abrir local do arquivo"
+msgstr "Open file location"
+
+msgid "Procurar handles deste executável..."
+msgstr "Find handles of this executable..."
+
+msgid "Copiar"
+msgstr "Copy"
+
+msgid "PID"
+msgstr "PID"
+
+msgid "Nome"
+msgstr "Name"
+
+msgid "Linha de comando"
+msgstr "Command line"
+
+msgid "Caminho do executável"
+msgstr "Executable path"
+
+msgid "Linha inteira (Ctrl+C)"
+msgstr "Whole row (Ctrl+C)"
+
+msgid "ATENÇÃO: é um processo do sistema; encerrá-lo pode travar ou reiniciar a máquina."
+msgstr "WARNING: this is a system process; ending it may freeze or reboot the machine."
+
+msgid "Matar %1 (PID %2) com SIGKILL? O processo não terá chance de salvar nada."
+msgstr "Kill %1 (PID %2) with SIGKILL? The process will not get a chance to save anything."
+
+msgid "Terminar %1 (PID %2)?"
+msgstr "Terminate %1 (PID %2)?"
+
+msgid "Terminar processo"
+msgstr "Terminate process"
+
+msgid "Matar"
+msgstr "Kill"
+
+msgid "Terminar"
+msgstr "Terminate"
+
+msgid "%1 processos"
+msgstr "%1 processes"
+
+msgid "Matar %1 (PID %2) e TODA a sua descendência com SIGKILL?"
+msgstr "Kill %1 (PID %2) and ALL its descendants with SIGKILL?"
+
+msgid "Matar árvore"
+msgstr "Kill tree"
+
+msgid "%1: %2 processo(s) da árvore encerrado(s)."
+msgstr "%1: %2 process(es) of the tree ended."
+
+msgid "Prioridade de %1 (PID %2)"
+msgstr "Priority of %1 (PID %2)"
+
+msgid "nice (-20 = mais prioritário, 19 = menos):"
+msgstr "nice (-20 = highest priority, 19 = lowest):"
+
+msgid "Afinidade de CPU — %1 (PID %2)"
+msgstr "CPU affinity — %1 (PID %2)"
+
+msgid "CPUs permitidas"
+msgstr "Allowed CPUs"
+
+msgid "CPU %1"
+msgstr "CPU %1"
+
+msgid "Não consegui descobrir o executável de %1 (kernel thread ou sem permissão)."
+msgstr "Could not find the executable of %1 (kernel thread or no permission)."
+
+msgid "Colunas"
+msgstr "Columns"
+
+msgid "Restaurar colunas padrão"
+msgstr "Restore default columns"
+
+msgid "Salvar lista de processos"
+msgstr "Save process list"
+
+msgid "Texto (*.txt);;CSV (*.csv)"
+msgstr "Text (*.txt);;CSV (*.csv)"
+
+msgid "Não consegui gravar %1: %2"
+msgstr "Could not write %1: %2"
+
+msgid "%1 processos salvos em %2."
+msgstr "%1 processes saved to %2."
+
+msgid "Encerrar à força %1 (PID %2) com SIGKILL? O processo não terá chance de salvar nada."
+msgstr "Force quit %1 (PID %2) with SIGKILL? The process will have no chance to save anything."
+
+msgid "Fechar %1 (PID %2)?"
+msgstr "Close %1 (PID %2)?"
+
+msgid "Encerrar à força todos os %1 processos de %2 (SIGKILL)? Dados não salvos serão perdidos."
+msgstr "Force quit all %1 processes of %2 (SIGKILL)? Unsaved data will be lost."
+
+msgid "Fechar %1 (%2 processos)?"
+msgstr "Close %1 (%2 processes)?"
+
+msgid "ATENÇÃO: inclui processo do sistema; encerrá-lo pode travar ou reiniciar a máquina."
+msgstr "WARNING: includes a system process; terminating it may freeze or reboot the machine."
+
+msgid "Forçar encerramento"
+msgstr "Force quit"
+
+msgid "Fechar aplicativo"
+msgstr "Close application"
+
+msgid "Fechar"
+msgstr "Close"
+
+msgid "%1: %2 processo(s) encerrado(s)."
+msgstr "%1: %2 process(es) terminated."
+
+msgid "%1 encerrado à força (%2 processo(s))."
+msgstr "%1 force-quit (%2 process(es))."
+
+msgid "Sinal de fechamento enviado para %1."
+msgstr "Close signal sent to %1."
+
+msgid "%1 pausado."
+msgstr "%1 paused."
+
+msgid "%1 retomado."
+msgstr "%1 resumed."
+
+msgid "%1 pausado (%2 processo(s))."
+msgstr "%1 paused (%2 process(es))."
+
+msgid "%1 retomado (%2 processo(s))."
+msgstr "%1 resumed (%2 process(es))."
+
+msgid "Prioridade de %1: nice %2."
+msgstr "Priority of %1: nice %2."
+
+msgid "Escolher biblioteca para injetar"
+msgstr "Choose a library to inject"
+
+msgid "Bibliotecas compartilhadas (*.so *.so.*)"
+msgstr "Shared libraries (*.so *.so.*)"
+
+msgid "Injetar '%1' em %2 (PID %3) forçando dlopen via ptrace?\n\nIsto EXECUTA CÓDIGO dentro do processo alvo e pode travá-lo se a biblioteca for incompatível. Use só em processos que você controla."
+msgstr "Inject '%1' into %2 (PID %3) forcing dlopen via ptrace?\n\nThis EXECUTES CODE inside the target process and may crash it if the library is incompatible. Use only on processes you control."
+
+msgid "Injetar biblioteca"
+msgstr "Inject library"
+
+msgid "Injetar"
+msgstr "Inject"
+
+msgid "Biblioteca injetada (handle 0x%1)."
+msgstr "Library injected (handle 0x%1)."
+
+msgid "Biblioteca injetada via helper."
+msgstr "Library injected via helper."
+
+msgid "Limitar recursos — %1 (PID %2)"
+msgstr "Limit resources — %1 (PID %2)"
+
+msgid "Limitar recursos — %1 (%2 processos)"
+msgstr "Limit resources — %1 (%2 processes)"
+
+msgid "<b>Limites ativos detectados</b> — os campos abaixo mostram a configuração atual."
+msgstr "<b>Active limits detected</b> — the fields below show the current settings."
+
+msgid "Atalhos:"
+msgstr "Presets:"
+
+msgid "25% CPU"
+msgstr "25% CPU"
+
+msgid "50% CPU"
+msgstr "50% CPU"
+
+msgid "RAM 2 GiB"
+msgstr "RAM 2 GiB"
+
+msgid "RAM 4 GiB"
+msgstr "RAM 4 GiB"
+
+msgid "Zerar"
+msgstr "Clear"
+
+msgid " % de um núcleo (0 = sem limite)"
+msgstr " % of one core (0 = no limit)"
+
+msgid "CPU:"
+msgstr "CPU:"
+
+msgid " MB (0 = sem limite)"
+msgstr " MB (0 = no limit)"
+
+msgid "Memória máx.:"
+msgstr "Max memory:"
+
+msgid "sem limite"
+msgstr "no limit"
+
+msgid "Máx. de PIDs:"
+msgstr "Max PIDs:"
+
+msgid " MB/s (0 = sem limite)"
+msgstr " MB/s (0 = no limit)"
+
+msgid "Máx. I/O de disco:"
+msgstr "Max disk I/O:"
+
+msgid "Remover limites"
+msgstr "Remove limits"
+
+msgid "Limites aplicados a %1 via cgroup."
+msgstr "Limits applied to %1 via cgroup."
+
+msgid "Limites aplicados a %1 (%2 processos) via cgroup."
+msgstr "Limits applied to %1 (%2 processes) via cgroup."
+
+msgid "Limites removidos de %1."
+msgstr "Limits removed from %1."
+
+msgid "Rede cortada para %1."
+msgstr "Network cut for %1."
+
+msgid "Rede cortada para %1 (%2 processos)."
+msgstr "Network blocked for %1 (%2 processes)."
+
+msgid "Rede restabelecida para %1."
+msgstr "Network restored for %1."
+
+msgid "Escalonamento — %1 (PID %2)"
+msgstr "Scheduling — %1 (PID %2)"
+
+msgid "Normal (OTHER)"
+msgstr "Normal (OTHER)"
+
+msgid "Batch"
+msgstr "Batch"
+
+msgid "Ocioso (IDLE)"
+msgstr "Idle (IDLE)"
+
+msgid "Tempo real FIFO"
+msgstr "Real time FIFO"
+
+msgid "Tempo real RR"
+msgstr "Real time RR"
+
+msgid "Política:"
+msgstr "Policy:"
+
+msgid "Prioridade RT (FIFO/RR):"
+msgstr "RT priority (FIFO/RR):"
+
+msgid "I/O: Nenhuma"
+msgstr "I/O: None"
+
+msgid "I/O: Tempo real"
+msgstr "I/O: Real time"
+
+msgid "I/O: Melhor esforço"
+msgstr "I/O: Best effort"
+
+msgid "I/O: Ocioso"
+msgstr "I/O: Idle"
+
+msgid "Classe de I/O:"
+msgstr "I/O class:"
+
+msgid "Prioridade de I/O (0-7):"
+msgstr "I/O priority (0-7):"
+
+msgid "Escalonamento aplicado a %1."
+msgstr "Scheduling applied to %1."
+
+msgid "Limites (prlimit) — %1 (PID %2)"
+msgstr "Limits (prlimit) — %1 (PID %2)"
+
+msgid "Recurso:"
+msgstr "Resource:"
+
+msgid "Soft ('ilimitado' ou número):"
+msgstr "Soft ('unlimited' or number):"
+
+msgid "Hard ('ilimitado' ou número):"
+msgstr "Hard ('unlimited' or number):"
+
+msgid "Limite aplicado a %1."
+msgstr "Limit applied to %1."
+
+msgid "Suspender uma thread isolada é suportado apenas para processos do seu usuário (o tracer ptrace vive dentro da GUI)."
+msgstr "Suspending an individual thread is supported only for your own processes (the ptrace tracer lives inside the GUI)."
+
+msgid "Threads — %1 (PID %2)"
+msgstr "Threads — %1 (PID %2)"
+
+msgid "TID"
+msgstr "TID"
+
+msgid "Estado"
+msgstr "State"
+
+msgid "Suspensa"
+msgstr "Suspended"
+
+msgid "Suspender thread"
+msgstr "Suspend thread"
+
+msgid "Retomar thread"
+msgstr "Resume thread"
+
+msgid "sim"
+msgstr "yes"
+
+msgid "Namespaces — %1 (PID %2)"
+msgstr "Namespaces — %1 (PID %2)"
+
+msgid "Namespace"
+msgstr "Namespace"
+
+msgid "Inode"
+msgstr "Inode"
+
+msgid "Compartilhado com você?"
+msgstr "Shared with you?"
+
+msgid "NÃO (isolado)"
+msgstr "NO (isolated)"
+
+msgid "Isolado em %1 namespace(s) — provável container/sandbox."
+msgstr "Isolated in %1 namespace(s) — likely container/sandbox."
+
+msgid "Compartilha todos os namespaces com você (mesmo ambiente)."
+msgstr "Shares all namespaces with you (same environment)."
+
+msgid "Rodar dentro (mnt/net/ipc/uts/cgroup):"
+msgstr "Run inside (mnt/net/ipc/uts/cgroup):"
+
+msgid "executando (via helper, com polkit)..."
+msgstr "running (via helper, with polkit)..."
+
+msgid "Erro: %1"
+msgstr "Error: %1"
+
+msgid "Rastreamento eBPF — %1 (PID %2)"
+msgstr "eBPF tracing — %1 (PID %2)"
+
+msgid "Syscalls (contagem)"
+msgstr "Syscalls (count)"
+
+msgid "Arquivos abertos"
+msgstr "Open files"
+
+msgid "Conexões TCP"
+msgstr "TCP connections"
+
+msgid "Modo:"
+msgstr "Mode:"
+
+msgid " s"
+msgstr " s"
+
+msgid "Duração:"
+msgstr "Duration:"
+
+msgid "Rastrear"
+msgstr "Trace"
+
+msgid "rastreando %1 s com eBPF (roda no helper como root)..."
+msgstr "tracing %1 s with eBPF (runs in the helper as root)..."
+
 msgid "Não consegui consultar GitHub/GitLab."
 msgstr "Could not reach GitHub/GitLab."
 
@@ -111,9 +870,6 @@ msgstr "Check for updates"
 msgid "Iniciar com o sistema"
 msgstr "Start with the system"
 
-msgid "Sair"
-msgstr "Quit"
-
 msgid "ProcForge\nCPU: %1%\nMemória: %2 de %3"
 msgstr "ProcForge\nCPU: %1%\nMemory: %2 of %3"
 
@@ -189,9 +945,6 @@ msgstr "Failed to set limit: %1"
 msgid "1 processo"
 msgstr "1 process"
 
-msgid "%1 processos"
-msgstr "%1 processes"
-
 msgid "Pausado"
 msgstr "Paused"
 
@@ -206,9 +959,6 @@ msgstr "Limited"
 
 msgid "Em execução"
 msgstr "Running"
-
-msgid "Sistema"
-msgstr "System"
 
 msgid "%1\n%2 processo(s) · %3 thread(s)\nPID principal: %4"
 msgstr "%1\n%2 process(es) · %3 thread(s)\nMain PID: %4"
@@ -227,18 +977,6 @@ msgstr "CPU"
 
 msgid "Memória"
 msgstr "Memory"
-
-msgid "Disco"
-msgstr "Disk"
-
-msgid "Estado"
-msgstr "State"
-
-msgid "Nome"
-msgstr "Name"
-
-msgid "PID"
-msgstr "PID"
 
 msgid "I/O total"
 msgstr "I/O total"
@@ -483,14 +1221,8 @@ msgstr "Region freed."
 msgid "munmap falhou: %1"
 msgstr "munmap failed: %1"
 
-msgid "Aplicativos"
-msgstr "Applications"
-
 msgid "Apps + Segundo plano"
 msgstr "Apps + Background"
-
-msgid "Todos"
-msgstr "All"
 
 msgid "Mostra apenas os aplicativos abertos do seu usuário, agrupados por programa."
 msgstr "Shows only open applications for your user, grouped by program."
@@ -543,9 +1275,6 @@ msgstr "Limit"
 msgid "Limita CPU, memória ou disco deste aplicativo ao vivo (cgroup)."
 msgstr "Limits CPU, memory, or disk of this application live (cgroup)."
 
-msgid "Fechar"
-msgstr "Close"
-
 msgid "Pede para o aplicativo fechar normalmente (SIGTERM, tecla Del)."
 msgstr "Asks the application to close normally (SIGTERM, Del key)."
 
@@ -567,59 +1296,11 @@ msgstr "CPU %1%"
 msgid "Retomar"
 msgstr "Resume"
 
-msgid "Restabelecer rede"
-msgstr "Restore network"
-
-msgid "Propriedades..."
-msgstr "Properties..."
-
 msgid "Ver na aba Processos"
 msgstr "View in Processes tab"
 
-msgid "Prioridade"
-msgstr "Priority"
-
-msgid "Alta (nice -10)"
-msgstr "High (nice -10)"
-
-msgid "Acima do normal (nice -5)"
-msgstr "Above normal (nice -5)"
-
-msgid "Normal (nice 0)"
-msgstr "Normal (nice 0)"
-
-msgid "Abaixo do normal (nice 5)"
-msgstr "Below normal (nice 5)"
-
-msgid "Ociosa (nice 19)"
-msgstr "Idle (nice 19)"
-
-msgid "Remover limites (cgroup)"
-msgstr "Remove limits (cgroup)"
-
-msgid "Janela"
-msgstr "Window"
-
-msgid "Trazer para frente"
-msgstr "Bring to front"
-
-msgid "Minimizar"
-msgstr "Minimize"
-
-msgid "Fechar janela"
-msgstr "Close window"
-
-msgid "Scanner de memória..."
-msgstr "Memory scanner..."
-
-msgid "Abrir local do arquivo"
-msgstr "Open file location"
-
 msgid "%1 (%2 processo(s))"
 msgstr "%1 (%2 process(es))"
-
-msgid "%1 (PID %2)"
-msgstr "%1 (PID %2)"
 
 msgid "Trazer janela para frente"
 msgstr "Bring window to front"
@@ -629,15 +1310,6 @@ msgstr "Resume application"
 
 msgid "Pausar aplicativo"
 msgstr "Pause application"
-
-msgid "Cortar rede (sem internet)"
-msgstr "Cut network (no internet)"
-
-msgid "Limitar recursos (cgroup)..."
-msgstr "Limit resources (cgroup)..."
-
-msgid "Forçar encerramento"
-msgstr "Force quit"
 
 msgid "Recolher subprocessos"
 msgstr "Collapse subprocesses"
@@ -681,23 +1353,11 @@ msgstr "Root (chroot)"
 msgid "Cgroup"
 msgstr "Cgroup"
 
-msgid "Linha de comando"
-msgstr "Command line"
-
 msgid "Afinidade de CPU"
 msgstr "CPU affinity"
 
 msgid "Métrica"
 msgstr "Metric"
-
-msgid "TID"
-msgstr "TID"
-
-msgid "Suspender thread"
-msgstr "Suspend thread"
-
-msgid "Retomar thread"
-msgstr "Resume thread"
 
 msgid "real %1 · efetivo %2 · salvo %3 · fs %4"
 msgstr "real %1 · effective %2 · saved %3 · fs %4"
@@ -741,9 +1401,6 @@ msgstr "disabled"
 msgid "NoNewPrivs"
 msgstr "NoNewPrivs"
 
-msgid "sim"
-msgstr "yes"
-
 msgid "não"
 msgstr "no"
 
@@ -773,9 +1430,6 @@ msgstr "Target"
 
 msgid "Flags"
 msgstr "Flags"
-
-msgid "Atualizar"
-msgstr "Refresh"
 
 msgid "Fechar no dono"
 msgstr "Close in owner"
@@ -840,9 +1494,6 @@ msgstr "Context switches (involuntary)"
 msgid "  [suspensa]"
 msgstr "  [suspended]"
 
-msgid "Informação do sistema"
-msgstr "System information"
-
 msgid "Uso"
 msgstr "Usage"
 
@@ -855,9 +1506,6 @@ msgstr "Read"
 msgid "Escrita"
 msgstr "Write"
 
-msgid "Rede"
-msgstr "Network"
-
 msgid "Recebido"
 msgstr "Received"
 
@@ -866,9 +1514,6 @@ msgstr "Sent"
 
 msgid "Núcleos (%1)"
 msgstr "Cores (%1)"
-
-msgid "CPU %1"
-msgstr "CPU %1"
 
 msgid "RAM %1 de %2 · swap %3"
 msgstr "RAM %1 of %2 · swap %3"
@@ -1062,9 +1707,6 @@ msgstr "Start"
 msgid "Parar"
 msgstr "Stop"
 
-msgid "Reiniciar"
-msgstr "Restart"
-
 msgid "Recarregar"
 msgstr "Reload"
 
@@ -1223,643 +1865,4 @@ msgstr "Updates"
 
 msgid "Falha ao verificar atualizações: %1"
 msgstr "Failed to check for updates: %1"
-
-msgid "Helper privilegiado não instalado. Rode: ./install-helper.sh"
-msgstr "Privileged helper not installed. Run: ./install-helper.sh"
-
-msgid "Autorização negada pelo polkit."
-msgstr "Authorization denied by polkit."
-
-msgid "Nenhum processo informado."
-msgstr "No process specified."
-
-msgid "Processos"
-msgstr "Processes"
-
-msgid "Serviços"
-msgstr "Services"
-
-msgid "CPU: %1%"
-msgstr "CPU: %1%"
-
-msgid "Lista simples"
-msgstr "Flat list"
-
-msgid "Lista plana: ordenar por CPU ou Memória coloca os processos mais pesados direto no topo."
-msgstr "Flat list: sorting by CPU or Memory puts the heaviest processes right at the top."
-
-msgid "Árvore (PID)"
-msgstr "Tree (PID)"
-
-msgid "Árvore clássica de processos por processo pai (PPID)."
-msgstr "Classic process tree by parent PID (PPID)."
-
-msgid "Meus processos"
-msgstr "My processes"
-
-msgid "Ocultar threads do kernel"
-msgstr "Hide kernel threads"
-
-msgid "Detalhes (FDs / Mapas)"
-msgstr "Details (FDs / Maps)"
-
-msgid "Mostra ou oculta o painel inferior de descritores abertos e bibliotecas mapeadas."
-msgstr "Shows or hides the lower panel of open descriptors and mapped libraries."
-
-msgid "&Arquivo"
-msgstr "&File"
-
-msgid "Executar..."
-msgstr "Run..."
-
-msgid "Executar como..."
-msgstr "Run as..."
-
-msgid "Localizar arquivos abertos / bibliotecas..."
-msgstr "Find open files / libraries..."
-
-msgid "Informação do sistema..."
-msgstr "System information..."
-
-msgid "Salvar lista de processos..."
-msgstr "Save process list..."
-
-msgid "Opções..."
-msgstr "Options..."
-
-msgid "&Ver"
-msgstr "&View"
-
-msgid "Intervalo de atualização"
-msgstr "Update interval"
-
-msgid "0,5 s"
-msgstr "0.5 s"
-
-msgid "1 s"
-msgstr "1 s"
-
-msgid "2 s"
-msgstr "2 s"
-
-msgid "5 s"
-msgstr "5 s"
-
-msgid "Parar (manual)"
-msgstr "Stop (manual)"
-
-msgid "Expandir tudo"
-msgstr "Expand all"
-
-msgid "Recolher tudo"
-msgstr "Collapse all"
-
-msgid "Escolher colunas..."
-msgstr "Choose columns..."
-
-msgid "Tema"
-msgstr "Theme"
-
-msgid "Sistema (Breeze)"
-msgstr "System (Breeze)"
-
-msgid "Claro"
-msgstr "Light"
-
-msgid "Escuro"
-msgstr "Dark"
-
-msgid "Clássico (Process Hacker)"
-msgstr "Classic (Process Hacker)"
-
-msgid "Idioma / Language"
-msgstr "Language / Idioma"
-
-msgid "Automático (sistema)"
-msgstr "Automatic (system)"
-
-msgid "O idioma muda ao reiniciar o ProcForge. Reiniciar agora?"
-msgstr "The language changes when ProcForge restarts. Restart now?"
-
-msgid "Idioma"
-msgstr "Language"
-
-msgid "&Ferramentas"
-msgstr "&Tools"
-
-msgid "Injetar biblioteca (.so)..."
-msgstr "Inject library (.so)..."
-
-msgid "Rastrear com eBPF..."
-msgstr "Trace with eBPF..."
-
-msgid "Namespaces / containers..."
-msgstr "Namespaces / containers..."
-
-msgid "Escalonamento avançado..."
-msgstr "Advanced scheduling..."
-
-msgid "&Usuários"
-msgstr "&Users"
-
-msgid "Aj&uda"
-msgstr "&Help"
-
-msgid "Verificar atualizações..."
-msgstr "Check for updates..."
-
-msgid "Página do projeto"
-msgstr "Project page"
-
-msgid "Relatar um problema"
-msgstr "Report a problem"
-
-msgid "Sobre o ProcForge"
-msgstr "About ProcForge"
-
-msgid "Principal"
-msgstr "Main"
-
-msgid "Arquivos abertos / libs"
-msgstr "Open files / libs"
-
-msgid "Opções"
-msgstr "Options"
-
-msgid "Buscar aplicativos ou processos (Ctrl+K)"
-msgstr "Search applications or processes (Ctrl+K)"
-
-msgid "Busca por aplicativo, nome do processo, linha de comando, usuário ou PID.\nDicas: user:root filtra por usuário; pid:1234 encontra um PID exato."
-msgstr "Search by application, process name, command line, user, or PID.\nTips: user:root filters by user; pid:1234 finds an exact PID."
-
-msgid "Processo %1 não está na lista."
-msgstr "Process %1 is not in the list."
-
-msgid "Memória física: %1 (%2%)"
-msgstr "Physical memory: %1 (%2%)"
-
-msgid "Processos: %1   Threads: %2"
-msgstr "Processes: %1   Threads: %2"
-
-msgid "(sem dados)"
-msgstr "(no data)"
-
-msgid "%1  (%2 processos)"
-msgstr "%1  (%2 processes)"
-
-msgid "Executar"
-msgstr "Run"
-
-msgid "Programa e argumentos:"
-msgstr "Program and arguments:"
-
-msgid "Não consegui iniciar: %1"
-msgstr "Could not start: %1"
-
-msgid "Executar como…"
-msgstr "Run as…"
-
-msgid "argumentos (opcional)"
-msgstr "arguments (optional)"
-
-msgid "diretório de trabalho (vazio = home do usuário)"
-msgstr "working directory (empty = user's home)"
-
-msgid "CPUs, ex.: 0,1,2 (vazio = todas)"
-msgstr "CPUs, e.g. 0,1,2 (empty = all)"
-
-msgid "Programa:"
-msgstr "Program:"
-
-msgid "Argumentos:"
-msgstr "Arguments:"
-
-msgid "Usuário:"
-msgstr "User:"
-
-msgid "Dir. de trabalho:"
-msgstr "Working dir:"
-
-msgid "Prioridade (nice):"
-msgstr "Priority (nice):"
-
-msgid "Afinidade de CPU:"
-msgstr "CPU affinity:"
-
-msgid "Informe o programa a executar."
-msgstr "Enter the program to run."
-
-msgid "Não consegui executar %1:\n%2"
-msgstr "Could not run %1:\n%2"
-
-msgid "Iniciado: %1 (%2)"
-msgstr "Started: %1 (%2)"
-
-msgid "instalado (inicia sob demanda)"
-msgstr "installed (starts on demand)"
-
-msgid "não instalado"
-msgstr "not installed"
-
-msgid "<h3>ProcForge %1</h3><p>Gerenciador e manipulador ativo de aplicativos e processos para Linux.</p><p>Agrupamento inteligente de aplicativos com controle direto, além de ferramentas avançadas sobre primitivas nativas: procfs, pidfd, ptrace, process_vm_readv/writev, cgroups v2, netlink, eBPF e KWin, com helper D-Bus privilegiado e polkit por ação.</p><p>Helper: %2</p><p>Qt %3 · KDE Frameworks 6 · GPL-3.0-or-later<br>%4</p>"
-msgstr "<h3>ProcForge %1</h3><p>Active application and process manager for Linux.</p><p>Smart application grouping with direct controls, plus advanced tools built on native primitives: procfs, pidfd, ptrace, process_vm_readv/writev, cgroups v2, netlink, eBPF and KWin, with a privileged D-Bus helper and per-action polkit.</p><p>Helper: %2</p><p>Qt %3 · KDE Frameworks 6 · GPL-3.0-or-later<br>%4</p>"
-
-msgid "Intervalo de atualização:"
-msgstr "Update interval:"
-
-msgid "Atualização em tempo real (eventos cn_proc via helper)"
-msgstr "Real-time updates (cn_proc events via helper)"
-
-msgid "Verificar atualizações automaticamente (ao abrir e a cada 12 h)"
-msgstr "Check for updates automatically (at startup and every 12 h)"
-
-msgid "Confirmar antes de terminar ou matar processos"
-msgstr "Confirm before terminating or killing processes"
-
-msgid "Tema:"
-msgstr "Theme:"
-
-msgid "Idioma / Language:"
-msgstr "Language / Idioma:"
-
-msgid "%1 processos selecionados"
-msgstr "%1 selected processes"
-
-msgid "%1 (PID %2, encerrado)"
-msgstr "%1 (PID %2, exited)"
-
-msgid "Restaurar"
-msgstr "Restore"
-
-msgid "Fechar (SIGTERM)"
-msgstr "Close (SIGTERM)"
-
-msgid "Forçar encerramento (SIGKILL)"
-msgstr "Force quit (SIGKILL)"
-
-msgid "Matar árvore inteira"
-msgstr "Kill entire tree"
-
-msgid "Retomar (CONT)"
-msgstr "Resume (CONT)"
-
-msgid "Suspender (STOP)"
-msgstr "Suspend (STOP)"
-
-msgid "Desempenho e recursos"
-msgstr "Performance & resources"
-
-msgid "Personalizada..."
-msgstr "Custom..."
-
-msgid "Afinidade de CPU..."
-msgstr "CPU affinity..."
-
-msgid "Limites (prlimit)..."
-msgstr "Limits (prlimit)..."
-
-msgid "Ferramentas avançadas"
-msgstr "Advanced tools"
-
-msgid "Threads (suspender/retomar)..."
-msgstr "Threads (suspend/resume)..."
-
-msgid "Enviar sinal"
-msgstr "Send signal"
-
-msgid "Ir para o processo pai"
-msgstr "Go to parent process"
-
-msgid "Procurar handles deste executável..."
-msgstr "Find handles of this executable..."
-
-msgid "Copiar"
-msgstr "Copy"
-
-msgid "Caminho do executável"
-msgstr "Executable path"
-
-msgid "Linha inteira (Ctrl+C)"
-msgstr "Whole row (Ctrl+C)"
-
-msgid "ATENÇÃO: é um processo do sistema; encerrá-lo pode travar ou reiniciar a máquina."
-msgstr "WARNING: this is a system process; ending it may freeze or reboot the machine."
-
-msgid "Matar %1 (PID %2) com SIGKILL? O processo não terá chance de salvar nada."
-msgstr "Kill %1 (PID %2) with SIGKILL? The process will not get a chance to save anything."
-
-msgid "Terminar %1 (PID %2)?"
-msgstr "Terminate %1 (PID %2)?"
-
-msgid "Terminar processo"
-msgstr "Terminate process"
-
-msgid "Matar"
-msgstr "Kill"
-
-msgid "Terminar"
-msgstr "Terminate"
-
-msgid "Matar %1 (PID %2) e TODA a sua descendência com SIGKILL?"
-msgstr "Kill %1 (PID %2) and ALL its descendants with SIGKILL?"
-
-msgid "Matar árvore"
-msgstr "Kill tree"
-
-msgid "%1: %2 processo(s) da árvore encerrado(s)."
-msgstr "%1: %2 process(es) of the tree ended."
-
-msgid "Prioridade de %1 (PID %2)"
-msgstr "Priority of %1 (PID %2)"
-
-msgid "nice (-20 = mais prioritário, 19 = menos):"
-msgstr "nice (-20 = highest priority, 19 = lowest):"
-
-msgid "Afinidade de CPU — %1 (PID %2)"
-msgstr "CPU affinity — %1 (PID %2)"
-
-msgid "CPUs permitidas"
-msgstr "Allowed CPUs"
-
-msgid "Não consegui descobrir o executável de %1 (kernel thread ou sem permissão)."
-msgstr "Could not find the executable of %1 (kernel thread or no permission)."
-
-msgid "Colunas"
-msgstr "Columns"
-
-msgid "Restaurar colunas padrão"
-msgstr "Restore default columns"
-
-msgid "Salvar lista de processos"
-msgstr "Save process list"
-
-msgid "Texto (*.txt);;CSV (*.csv)"
-msgstr "Text (*.txt);;CSV (*.csv)"
-
-msgid "Não consegui gravar %1: %2"
-msgstr "Could not write %1: %2"
-
-msgid "%1 processos salvos em %2."
-msgstr "%1 processes saved to %2."
-
-msgid "Encerrar à força %1 (PID %2) com SIGKILL? O processo não terá chance de salvar nada."
-msgstr "Force quit %1 (PID %2) with SIGKILL? The process will have no chance to save anything."
-
-msgid "Fechar %1 (PID %2)?"
-msgstr "Close %1 (PID %2)?"
-
-msgid "Encerrar à força todos os %1 processos de %2 (SIGKILL)? Dados não salvos serão perdidos."
-msgstr "Force quit all %1 processes of %2 (SIGKILL)? Unsaved data will be lost."
-
-msgid "Fechar %1 (%2 processos)?"
-msgstr "Close %1 (%2 processes)?"
-
-msgid "ATENÇÃO: inclui processo do sistema; encerrá-lo pode travar ou reiniciar a máquina."
-msgstr "WARNING: includes a system process; terminating it may freeze or reboot the machine."
-
-msgid "Fechar aplicativo"
-msgstr "Close application"
-
-msgid "%1: %2 processo(s) encerrado(s)."
-msgstr "%1: %2 process(es) terminated."
-
-msgid "%1 encerrado à força (%2 processo(s))."
-msgstr "%1 force-quit (%2 process(es))."
-
-msgid "Sinal de fechamento enviado para %1."
-msgstr "Close signal sent to %1."
-
-msgid "%1 pausado."
-msgstr "%1 paused."
-
-msgid "%1 retomado."
-msgstr "%1 resumed."
-
-msgid "%1 pausado (%2 processo(s))."
-msgstr "%1 paused (%2 process(es))."
-
-msgid "%1 retomado (%2 processo(s))."
-msgstr "%1 resumed (%2 process(es))."
-
-msgid "Prioridade de %1: nice %2."
-msgstr "Priority of %1: nice %2."
-
-msgid "Escolher biblioteca para injetar"
-msgstr "Choose a library to inject"
-
-msgid "Bibliotecas compartilhadas (*.so *.so.*)"
-msgstr "Shared libraries (*.so *.so.*)"
-
-msgid "Injetar '%1' em %2 (PID %3) forçando dlopen via ptrace?\n\nIsto EXECUTA CÓDIGO dentro do processo alvo e pode travá-lo se a biblioteca for incompatível. Use só em processos que você controla."
-msgstr "Inject '%1' into %2 (PID %3) forcing dlopen via ptrace?\n\nThis EXECUTES CODE inside the target process and may crash it if the library is incompatible. Use only on processes you control."
-
-msgid "Injetar biblioteca"
-msgstr "Inject library"
-
-msgid "Injetar"
-msgstr "Inject"
-
-msgid "Biblioteca injetada (handle 0x%1)."
-msgstr "Library injected (handle 0x%1)."
-
-msgid "Biblioteca injetada via helper."
-msgstr "Library injected via helper."
-
-msgid "Limitar recursos — %1 (PID %2)"
-msgstr "Limit resources — %1 (PID %2)"
-
-msgid "Limitar recursos — %1 (%2 processos)"
-msgstr "Limit resources — %1 (%2 processes)"
-
-msgid "<b>Limites ativos detectados</b> — os campos abaixo mostram a configuração atual."
-msgstr "<b>Active limits detected</b> — the fields below show the current settings."
-
-msgid "Atalhos:"
-msgstr "Presets:"
-
-msgid "25% CPU"
-msgstr "25% CPU"
-
-msgid "50% CPU"
-msgstr "50% CPU"
-
-msgid "RAM 2 GiB"
-msgstr "RAM 2 GiB"
-
-msgid "RAM 4 GiB"
-msgstr "RAM 4 GiB"
-
-msgid "Zerar"
-msgstr "Clear"
-
-msgid " % de um núcleo (0 = sem limite)"
-msgstr " % of one core (0 = no limit)"
-
-msgid "CPU:"
-msgstr "CPU:"
-
-msgid " MB (0 = sem limite)"
-msgstr " MB (0 = no limit)"
-
-msgid "Memória máx.:"
-msgstr "Max memory:"
-
-msgid "sem limite"
-msgstr "no limit"
-
-msgid "Máx. de PIDs:"
-msgstr "Max PIDs:"
-
-msgid " MB/s (0 = sem limite)"
-msgstr " MB/s (0 = no limit)"
-
-msgid "Máx. I/O de disco:"
-msgstr "Max disk I/O:"
-
-msgid "Remover limites"
-msgstr "Remove limits"
-
-msgid "Limites aplicados a %1 via cgroup."
-msgstr "Limits applied to %1 via cgroup."
-
-msgid "Limites aplicados a %1 (%2 processos) via cgroup."
-msgstr "Limits applied to %1 (%2 processes) via cgroup."
-
-msgid "Limites removidos de %1."
-msgstr "Limits removed from %1."
-
-msgid "Rede cortada para %1."
-msgstr "Network cut for %1."
-
-msgid "Rede cortada para %1 (%2 processos)."
-msgstr "Network blocked for %1 (%2 processes)."
-
-msgid "Rede restabelecida para %1."
-msgstr "Network restored for %1."
-
-msgid "Escalonamento — %1 (PID %2)"
-msgstr "Scheduling — %1 (PID %2)"
-
-msgid "Normal (OTHER)"
-msgstr "Normal (OTHER)"
-
-msgid "Batch"
-msgstr "Batch"
-
-msgid "Ocioso (IDLE)"
-msgstr "Idle (IDLE)"
-
-msgid "Tempo real FIFO"
-msgstr "Real time FIFO"
-
-msgid "Tempo real RR"
-msgstr "Real time RR"
-
-msgid "Política:"
-msgstr "Policy:"
-
-msgid "Prioridade RT (FIFO/RR):"
-msgstr "RT priority (FIFO/RR):"
-
-msgid "I/O: Nenhuma"
-msgstr "I/O: None"
-
-msgid "I/O: Tempo real"
-msgstr "I/O: Real time"
-
-msgid "I/O: Melhor esforço"
-msgstr "I/O: Best effort"
-
-msgid "I/O: Ocioso"
-msgstr "I/O: Idle"
-
-msgid "Classe de I/O:"
-msgstr "I/O class:"
-
-msgid "Prioridade de I/O (0-7):"
-msgstr "I/O priority (0-7):"
-
-msgid "Escalonamento aplicado a %1."
-msgstr "Scheduling applied to %1."
-
-msgid "Limites (prlimit) — %1 (PID %2)"
-msgstr "Limits (prlimit) — %1 (PID %2)"
-
-msgid "Recurso:"
-msgstr "Resource:"
-
-msgid "Soft ('ilimitado' ou número):"
-msgstr "Soft ('unlimited' or number):"
-
-msgid "Hard ('ilimitado' ou número):"
-msgstr "Hard ('unlimited' or number):"
-
-msgid "Limite aplicado a %1."
-msgstr "Limit applied to %1."
-
-msgid "Suspender uma thread isolada é suportado apenas para processos do seu usuário (o tracer ptrace vive dentro da GUI)."
-msgstr "Suspending an individual thread is supported only for your own processes (the ptrace tracer lives inside the GUI)."
-
-msgid "Threads — %1 (PID %2)"
-msgstr "Threads — %1 (PID %2)"
-
-msgid "Suspensa"
-msgstr "Suspended"
-
-msgid "Namespaces — %1 (PID %2)"
-msgstr "Namespaces — %1 (PID %2)"
-
-msgid "Namespace"
-msgstr "Namespace"
-
-msgid "Inode"
-msgstr "Inode"
-
-msgid "Compartilhado com você?"
-msgstr "Shared with you?"
-
-msgid "NÃO (isolado)"
-msgstr "NO (isolated)"
-
-msgid "Isolado em %1 namespace(s) — provável container/sandbox."
-msgstr "Isolated in %1 namespace(s) — likely container/sandbox."
-
-msgid "Compartilha todos os namespaces com você (mesmo ambiente)."
-msgstr "Shares all namespaces with you (same environment)."
-
-msgid "Rodar dentro (mnt/net/ipc/uts/cgroup):"
-msgstr "Run inside (mnt/net/ipc/uts/cgroup):"
-
-msgid "executando (via helper, com polkit)..."
-msgstr "running (via helper, with polkit)..."
-
-msgid "Erro: %1"
-msgstr "Error: %1"
-
-msgid "Rastreamento eBPF — %1 (PID %2)"
-msgstr "eBPF tracing — %1 (PID %2)"
-
-msgid "Syscalls (contagem)"
-msgstr "Syscalls (count)"
-
-msgid "Arquivos abertos"
-msgstr "Open files"
-
-msgid "Conexões TCP"
-msgstr "TCP connections"
-
-msgid "Modo:"
-msgstr "Mode:"
-
-msgid " s"
-msgstr " s"
-
-msgid "Duração:"
-msgstr "Duration:"
-
-msgid "Rastrear"
-msgstr "Trace"
-
-msgid "rastreando %1 s com eBPF (roda no helper como root)..."
-msgstr "tracing %1 s with eBPF (runs in the helper as root)..."
 

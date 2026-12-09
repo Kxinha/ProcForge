@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(procforge VERSION 0.7.0 LANGUAGES CXX)
+project(procforge VERSION 0.7.1 LANGUAGES CXX)
 
 option(PROCFORGE_BUILD_TESTS "Compila testes e apps falsos (ctest)" ON)
 

@@ -1,5 +1,5 @@
 Name:           procforge
-Version:        0.7.0
+Version:        0.7.1
 Release:        1%{?dist}
 Summary:        Gerenciador e manipulador ativo de aplicativos e processos para Linux
 
@@ -84,6 +84,10 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_datadir}/locale/en/LC_MESSAGES/procforge.mo
 
 %changelog
+* Wed Dec 09 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.7.1-1
+- Nova opcao: o X da janela fecha o ProcForge de verdade por padrao; manter na
+  bandeja ao fechar virou opcao em Arquivo > Opcoes.
+
 * Fri Nov 27 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.7.0-1
 - Corrigido: janela de Propriedades explodia em largura ("janela enorme") em
   processos com linha de comando ou capabilities longas; agora usa áreas com
