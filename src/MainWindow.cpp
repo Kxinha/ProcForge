@@ -229,12 +229,18 @@ void MainWindow::checkForUpdates()
     m_updates->checkNow(true);
 }
 
+bool MainWindow::closeToTray()
+{
+    return QSettings().value(QStringLiteral("closeToTray"), false).toBool();
+}
+
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    // Com tray disponível, fechar a janela (botão X) só minimiza para a
-    // bandeja. Sair de verdade é o menu Hacker › Sair ou o Sair do tray,
-    // ambos indo direto em QApplication::quit() (não passam por close()).
-    if (m_tray && m_tray->isSupported()) {
+    // Opção "Ao fechar a janela, manter na bandeja" (Opções, desligada por
+    // padrão como no Process Hacker): com ela e com tray disponível, o X só
+    // esconde a janela. Sem ela, o X fecha o ProcForge de verdade. O Sair do
+    // menu e do tray vai direto em QApplication::quit() (não passa por close()).
+    if (closeToTray() && m_tray && m_tray->isSupported()) {
         event->ignore();
         hide();
         return;
@@ -893,6 +899,11 @@ void MainWindow::openOptions()
     autoUpd->setChecked(UpdateManager::autoCheckEnabled());
     form->addRow(QString(), autoUpd);
 
+    auto *toTray = new QCheckBox(i18n("Ao fechar a janela (X), manter o ProcForge na bandeja em vez de sair"), &dlg);
+    toTray->setChecked(closeToTray());
+    toTray->setEnabled(m_tray && m_tray->isSupported());
+    form->addRow(QString(), toTray);
+
     auto *confirm = new QCheckBox(i18n("Confirmar antes de terminar ou matar processos"), &dlg);
     confirm->setChecked(KMessageBox::shouldBeShownContinue(QStringLiteral("confirm-signal")));
     form->addRow(QString(), confirm);
@@ -934,6 +945,7 @@ void MainWindow::openOptions()
         m_subscribed = false;
     }
 
+    s.setValue(QStringLiteral("closeToTray"), toTray->isChecked());
     s.setValue(QStringLiteral("autoUpdateCheck"), autoUpd->isChecked());
     m_updates->applySettings();
     if (confirm->isChecked()) KMessageBox::enableMessage(QStringLiteral("confirm-signal"));

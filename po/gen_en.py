@@ -456,6 +456,7 @@ T.update({
 '<h3>ProcForge %1</h3><p>Clone do Process Hacker para Linux.</p><p>Manipulação ativa do sistema sobre primitivas nativas: procfs, pidfd, ptrace, process_vm_readv/writev, cgroups v2, netlink, eBPF e KWin, com helper D-Bus privilegiado e polkit por ação.</p><p>Helper: %2</p><p>Qt %3 · KDE Frameworks 6 · GPL-3.0-or-later<br>%4</p>': '<h3>ProcForge %1</h3><p>A Process Hacker clone for Linux.</p><p>Active system manipulation on native primitives: procfs, pidfd, ptrace, process_vm_readv/writev, cgroups v2, netlink, eBPF and KWin, with a privileged D-Bus helper and per-action polkit.</p><p>Helper: %2</p><p>Qt %3 · KDE Frameworks 6 · GPL-3.0-or-later<br>%4</p>',
 'Verificar atualizações automaticamente (ao abrir e a cada 12 h)': 'Check for updates automatically (at startup and every 12 h)',
 'Confirmar antes de terminar ou matar processos': 'Confirm before terminating or killing processes',
+'Ao fechar a janela (X), manter o ProcForge na bandeja em vez de sair': 'When closing the window (X), keep ProcForge in the tray instead of quitting',
 '%1 (PID %2, encerrado)': '%1 (PID %2, exited)',
 'Prioridade': 'Priority',
 'Alta (nice -10)': 'High (nice -10)',

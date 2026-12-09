@@ -46,6 +46,16 @@ private Q_SLOTS:
         qRegisterMetaType<QList<ProcInfo>>("QList<ProcInfo>");
     }
 
+    // Botão X: por padrão fecha de verdade; manter na bandeja é opcional.
+    void closeToTraySetting()
+    {
+        QSettings().remove(QStringLiteral("closeToTray"));
+        QVERIFY(!MainWindow::closeToTray());
+        QSettings().setValue(QStringLiteral("closeToTray"), true);
+        QVERIFY(MainWindow::closeToTray());
+        QSettings().remove(QStringLiteral("closeToTray"));
+    }
+
     // Roda ANTES da janela principal: o caminho do executável fica fixo na 1ª
     // chamada, e aqui ele tem que ser o "AppImage" falso.
     void updateDialogAppImage()

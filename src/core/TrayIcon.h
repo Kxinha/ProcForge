@@ -7,9 +7,9 @@ class QAction;
 class QMainWindow;
 
 // Ícone na bandeja do sistema: reabrir a janela, checar atualização e
-// alternar "iniciar com o sistema" (autostart XDG). Quando disponível, a
-// janela principal minimiza para cá em vez de fechar (MainWindow::closeEvent);
-// o "Sair" de verdade fica no menu do tray e no menu Hacker.
+// alternar "iniciar com o sistema" (autostart XDG). Se a opção "closeToTray"
+// estiver ligada, o X da janela principal esconde para cá em vez de fechar
+// (MainWindow::closeEvent); o "Sair" fica no menu do tray e no menu Arquivo.
 class TrayIcon : public QObject {
     Q_OBJECT
 public:

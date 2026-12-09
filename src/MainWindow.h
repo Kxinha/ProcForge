@@ -27,6 +27,9 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
+    // true = botão X esconde na bandeja; false (padrão) = fecha o app.
+    static bool closeToTray();
+
 protected:
     void closeEvent(QCloseEvent *event) override;
 
