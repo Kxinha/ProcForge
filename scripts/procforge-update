@@ -19,6 +19,8 @@
 # Variáveis para teste: PROCFORGE_RELEASES_API (JSON no formato da API do
 # GitHub), PROCFORGE_GITLAB_API, PROCFORGE_UPDATE_NO_HELPER=1.
 # ============================================================================
+# Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+# SPDX-License-Identifier: GPL-3.0-or-later
 set -euo pipefail
 
 GITHUB_API="${PROCFORGE_RELEASES_API:-https://api.github.com/repos/Kxinha/ProcForge/releases}"

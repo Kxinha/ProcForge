@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
 # Teste ponta a ponta do procforge-update contra um servidor de releases FALSO
 # (python http.server em 127.0.0.1). Cobre: --check, atualização de AppImage,
 # já atualizado, SHA256 adulterado, release sem SHA256SUMS e versão pedida.

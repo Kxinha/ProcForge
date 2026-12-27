@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Testes de unidade: versões do atualizador, /proc, modelo de processos, catálogo de apps e filtro.
 #include "core/AppCatalog.h"
 #include "core/Procfs.h"

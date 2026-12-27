@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
 # Compila com avisos como erro e roda a suíte inteira (ctest) como usuário comum
 # (o atualizador recusa root e as ações testam o caminho sem privilégio).
 set -euo pipefail

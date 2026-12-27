@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
 # Gera ProcForge-<V>-x86_64.AppImage (só a GUI e o atualizador; o helper
 # privilegiado precisa de arquivos de sistema e fica de fora).
 # Usa linuxdeploy + plugin Qt das releases oficiais (github.com/linuxdeploy).

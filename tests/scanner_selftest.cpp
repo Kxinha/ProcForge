@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Self-test do núcleo de memória: escaneia a própria memória, refina e escreve.
 #include "core/MemoryScanner.h"
 #include "core/MemoryIO.h"

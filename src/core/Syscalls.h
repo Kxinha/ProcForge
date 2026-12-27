@@ -1,3 +1,6 @@
+/* Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE. */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
 #pragma once
 // Wrappers finos sobre syscalls que a glibc nem sempre expõe de forma estável
 // entre versões. Chamamos direto por syscall() para não depender de wrapper.

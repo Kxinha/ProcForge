@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Teste do suspend por-thread: ./procforge_tsuspend <tid> [segundos]
 // Suspende a thread, segura por N segundos (o tracer fica vivo aqui) e retoma.
 #include "core/ThreadController.h"

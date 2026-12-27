@@ -245,6 +245,6 @@ A personal project, working and evolving. Phases 0→4 are done (process list an
 
 ## License and credits
 
-- **License:** [GPL-3.0-or-later](LICENSE). **Original** code, written for Linux.
+- **License:** [GPL-3.0-or-later](LICENSE). Copyright (C) 2026 Kxinha. If you share it, changed or not, the source code has to stay open under the same license and the credit to Kxinha with the link to this repository has to stay (section 7(b) of the GPL, at the end of [LICENSE](LICENSE)). **Original** code, written for Linux.
 - **Inspiration:** [Process Hacker / System Informer](https://systeminformer.sourceforge.io/) (Wen Jia Liu / winsiderss), GPL, an excellent project. ProcForge is **not** affiliated with it and contains none of its code; it is an independent reimplementation that translates the tool's philosophy to native Linux primitives.
 - Built with **Qt6** and **KDE Frameworks 6**.

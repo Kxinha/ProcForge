@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // Teste de fumaça da GUI (QT_QPA_PLATFORM=offscreen): sobe a janela principal,
 // passa por todas as abas e janelas e confere que funcionam com apps falsos.
 #include "FakeApp.h"

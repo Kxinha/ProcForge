@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 // CLI de teste da injeção de biblioteca: ./procforge_inject <pid> <caminho.so>
 #include "inject/LibraryInjector.h"
 #include <QCoreApplication>

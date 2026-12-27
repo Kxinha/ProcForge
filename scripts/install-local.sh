@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
 # Instala a GUI do ProcForge (sem root) num prefixo do usuário, a partir de uma
 # pasta de compilação. Usado pelo install.sh e pelo procforge-update.
 #   scripts/install-local.sh [--prefix ~/.local] [--build build]

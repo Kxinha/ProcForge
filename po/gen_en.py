@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
 # Gera po/en.po a partir de po/procforge.pot aplicando o dicionário T (pt -> en).
 # Usa o .pot como fonte da verdade dos msgids (garante casamento exato).
 import sys

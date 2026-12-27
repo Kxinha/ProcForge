@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Kxinha. This credit must be kept, see the end of LICENSE.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
 //! Núcleo perigoso de acesso à memória de OUTRO processo, em Rust.
 //! Exposto via FFI ("C") e linkado no helper privilegiado `procforged`.
 //! `no_std` + `panic = abort`: staticlib mínima, sem runtime Rust, linka direto
