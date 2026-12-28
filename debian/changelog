@@ -3,7 +3,7 @@ procforge (0.7.1-1) unstable; urgency=medium
   * Nova opcao: o X da janela fecha o ProcForge de verdade por padrao; manter
     na bandeja ao fechar virou opcao em Opcoes.
 
- -- Gabriel (kxinha) <gabriel17166@gmail.com>  Wed, 09 Dec 2026 12:00:00 -0300
+ -- Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com>  Wed, 09 Dec 2026 12:00:00 -0300
 
 procforge (0.7.0-1) unstable; urgency=medium
 
@@ -23,7 +23,7 @@ procforge (0.7.0-1) unstable; urgency=medium
   * Corrigidos: caixa vazia de bloqueados na aba Rede, centralizacao do
     SysInfoWindow, formatacao de PIDs e URLs Kxinha/ProcForge.
 
- -- Gabriel (kxinha) <gabriel17166@gmail.com>  Fri, 27 Nov 2026 17:00:00 -0300
+ -- Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com>  Fri, 27 Nov 2026 17:00:00 -0300
 
 procforge (0.6.0-1) unstable; urgency=medium
 
@@ -39,7 +39,7 @@ procforge (0.6.0-1) unstable; urgency=medium
   * Menu de contexto reorganizado, controle de janelas KWin multi-PID e
     melhorias de contraste no tema Escuro.
 
- -- Gabriel (kxinha) <gabriel17166@gmail.com>  Fri, 27 Nov 2026 14:45:00 -0300
+ -- Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com>  Fri, 27 Nov 2026 14:45:00 -0300
 
 procforge (0.5.0-1) unstable; urgency=medium
 
@@ -54,7 +54,7 @@ procforge (0.5.0-1) unstable; urgency=medium
     gastando CPU, reuso de PID e helper antigo apos atualizacao.
   * Testes automatizados com apps falsos e CI em Arch, Fedora e Debian.
 
- -- Gabriel (kxinha) <gabriel17166@gmail.com>  Wed, 18 Nov 2026 14:00:00 -0300
+ -- Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com>  Wed, 18 Nov 2026 14:00:00 -0300
 
 procforge (0.4.0-1) unstable; urgency=medium
 
@@ -70,7 +70,7 @@ procforge (0.4.0-1) unstable; urgency=medium
     helper encerra a arvore toda com um unico dialogo do polkit.
   * Limpeza: removido o uso de API deprecada no filtro de busca.
 
- -- Gabriel (kxinha) <gabriel17166@gmail.com>  Wed, 18 Nov 2026 04:00:00 -0300
+ -- Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com>  Wed, 18 Nov 2026 04:00:00 -0300
 
 procforge (0.3.0-1) unstable; urgency=medium
 
@@ -81,7 +81,7 @@ procforge (0.3.0-1) unstable; urgency=medium
     processo em tempo real disparando rescans mais rápido que o intervalo
     configurado (travava a seleção em sistemas ocupados).
 
- -- Gabriel (kxinha) <gabriel17166@gmail.com>  Thu, 17 Sep 2026 18:16:05 -0300
+ -- Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com>  Thu, 17 Sep 2026 18:16:05 -0300
 
 procforge (0.2.0-1) unstable; urgency=medium
 
@@ -95,4 +95,4 @@ procforge (0.2.0-1) unstable; urgency=medium
     assinatura D-Bus com o cliente assíncrono e sempre falhavam.
   * Empacotamento inicial para Debian/Ubuntu (.deb).
 
- -- Gabriel (kxinha) <gabriel17166@gmail.com>  Thu, 17 Sep 2026 17:05:17 -0300
+ -- Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com>  Thu, 17 Sep 2026 17:05:17 -0300

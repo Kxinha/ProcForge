@@ -1,7 +1,7 @@
 Source: procforge
 Section: utils
 Priority: optional
-Maintainer: Gabriel (kxinha) <gabriel17166@gmail.com>
+Maintainer: Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13),
                cmake,
                ninja-build,

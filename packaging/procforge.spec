@@ -84,11 +84,11 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 %{_datadir}/locale/en/LC_MESSAGES/procforge.mo
 
 %changelog
-* Wed Dec 09 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.7.1-1
+* Wed Dec 09 2026 Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com> - 0.7.1-1
 - Nova opcao: o X da janela fecha o ProcForge de verdade por padrao; manter na
   bandeja ao fechar virou opcao em Arquivo > Opcoes.
 
-* Fri Nov 27 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.7.0-1
+* Fri Nov 27 2026 Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com> - 0.7.0-1
 - Corrigido: janela de Propriedades explodia em largura ("janela enorme") em
   processos com linha de comando ou capabilities longas; agora usa áreas com
   rolagem, campos quebrados/selecionáveis e filtros nas abas Ambiente, Handles
@@ -108,7 +108,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
 - Corrigidos: caixa vazia de processos bloqueados na aba Rede, posicionamento
   da janela Informação do sistema, vírgulas em PIDs e URLs Kxinha/ProcForge.
 
-* Fri Nov 27 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.6.0-1
+* Fri Nov 27 2026 Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com> - 0.6.0-1
 - Interface humanizada: nova aba principal "Aplicativos" que agrupa os apps
   abertos no Linux (via cgroups v2 do systemd, .desktop, Flatpak, Snap,
   AppImage e Wine/Proton) com nome amigável, ícone real, uso somado de CPU,
@@ -129,7 +129,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
   avançadas), menu principal renomeado para Arquivo, controle de janelas KWin
   multi-PID e contraste corrigido no tema Escuro.
 
-* Wed Nov 18 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.5.0-1
+* Wed Nov 18 2026 Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com> - 0.5.0-1
 - Atualização dentro do app: Ajuda > Verificar atualizações mostra as notas da
   versão e instala com um clique (procforge-update), conferindo SHA256SUMS.
 - Janela Informação do sistema com gráficos de CPU (total e por núcleo), RAM,
@@ -147,7 +147,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
   abas ocultas consumindo CPU, reuso de PID e helper antigo após atualização.
 - Testes automatizados com apps falsos e CI em Arch, Fedora e Debian.
 
-* Wed Nov 18 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.4.0-1
+* Wed Nov 18 2026 Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com> - 0.4.0-1
 - Corrigido: o verificador de atualizações acusava "versão nova" para sempre,
   porque a versão do app ("0.3") era comparada com as tags "v0.3.0" e 0.3.0 >
   0.3. A versão agora tem três segmentos (0.4.0).
@@ -159,7 +159,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
   árvore toda com um único diálogo do polkit (reusa a action signal.other).
 - Limpeza: removido o uso de API deprecada (invalidateFilter) no filtro.
 
-* Thu Sep 17 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.3.0-1
+* Thu Sep 17 2026 Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com> - 0.3.0-1
 - Cortar/restabelecer TODA a rede de um processo (menu de contexto): DROP via
   iptables+ip6tables casando pelo cgroup v2 (`-m cgroup --path`), reaproveita o
   mesmo leaf do "Limitar recursos" quando ambos estão ativos no mesmo processo
@@ -171,7 +171,7 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
   respeitam o intervalo como piso (com resposta rápida só se o sistema estava
   ocioso).
 
-* Thu Sep 17 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.2.0-1
+* Thu Sep 17 2026 Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com> - 0.2.0-1
 - Ícone na bandeja do sistema (QSystemTrayIcon): reabrir a janela, checar
   atualizações (GitHub + GitLab releases) e alternar "iniciar com o sistema"
   (entrada XDG autostart). Fechar a janela agora minimiza para a bandeja;
@@ -183,10 +183,10 @@ gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
   assinatura D-Bus com o cliente assíncrono e sempre falhavam (elevar
   prioridade ou mudar afinidade de processo de outro usuário não funcionava).
 
-* Fri Aug 14 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.1.1-1
+* Fri Aug 14 2026 Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com> - 0.1.1-1
 - Ícone definitivo do app (monitor/EKG) em PNG nos tamanhos do tema hicolor;
   atualização do cache de ícones no pós-instalação.
 
-* Fri Aug 14 2026 Gabriel (kxinha) <gabriel17166@gmail.com> - 0.1.0-1
+* Fri Aug 14 2026 Gabriel (kxinha) <110578985+Kxinha@users.noreply.github.com> - 0.1.0-1
 - Primeira versão empacotada: lista de processos, manipulação, scanner de memória,
   injeção, cgroup-bisturi, eBPF, namespaces, cn_proc, janelas KWin, temas e i18n.
